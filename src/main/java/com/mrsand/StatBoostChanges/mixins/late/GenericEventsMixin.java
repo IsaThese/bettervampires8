@@ -35,6 +35,7 @@ import com.mrsand.StatBoostChanges.util.SuspicionUtil;
 import com.mrsand.StatBoostChanges.util.VampireClothesRepair;
 import com.mrsand.StatBoostChanges.util.VisualUtil;
 import com.mrsand.StatBoostChanges.util.WitcheryUtil;
+import com.tihyo.legends.management.PlayerHelper;
 import com.tihyo.legends.morph.MorphHelper;
 import com.tihyo.legends.morph.MorphRegistry;
 
@@ -465,7 +466,9 @@ public abstract class GenericEventsMixin {
 			if (Witchery.Items.GENERIC.itemWoodenStake.isMatch(heldStack) && (Config.instance()).allowStakingVampires)
 				if (event.target instanceof EntityPlayer) {
 					EntityPlayer victim = (EntityPlayer)event.target;
-					if (ExtendedPlayer.get(victim).isVampire() && victim.sleeping) {
+					// Legends nest never sets sleeping=true — treat isInCoffin like bed sleep.
+					boolean nested = Loader.isModLoaded("legends") && PlayerHelper.isInCoffin(victim);
+					if (ExtendedPlayer.get(victim).isVampire() && (victim.sleeping || nested)) {
 						ParticleEffect.REDDUST.send(SoundEffect.WITCHERY_RANDOM_DRINK, victim.worldObj, event.target.posX, event.target.posY, event.target.posZ, event.target.width, event.target.height, 16);
 						EntityUtil.instantDeath((EntityLivingBase)victim, (EntityLivingBase)event.entityPlayer);
 						if (!event.entityPlayer.capabilities.isCreativeMode)

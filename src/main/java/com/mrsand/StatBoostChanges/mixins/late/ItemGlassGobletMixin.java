@@ -189,34 +189,16 @@ public abstract class ItemGlassGobletMixin {
 		//	    } 
 		//	    cir.setReturnValue(false);
 		//	  }
-		PotionEffect effect = target.getActivePotionEffect(Witchery.Potions.PARALYSED); // func_70660_b
 		ExtendedPlayer playerEx = ExtendedPlayer.get(player);
-		if (effect != null && effect.getAmplifier() >= 5) { // func_76458_c
-			if (blood < 250) {
-				if ( //isCoffinNear(player.worldObj, (Entity)target, 4) || 
-						(playerEx.getVampireLevel() == 9 && blood == 0)
-						|| playerEx.getVampireLevel() == 10) { // field_70170_p
-					convertToVampire(target);
-					if (playerEx.getVampireLevel() == 9 && 
-							WitcheryUtil.isOwner(stack, player)
-							) {
-						playerEx.increaseVampireLevel(); 
-					}
-					// Quest advancement if player is level 9 and blood was their own 
-					//					cir.setReturnValue(true);
-					return true;
-
-				}
-				else { 
-					ChatUtil.sendTranslated(EnumChatFormatting.RED, (ICommandSender)player, "item.witchery:glassgoblet.nocoffinnear", new Object[0]);
-				}
-			} else {
-				ChatUtil.sendTranslated(EnumChatFormatting.RED, (ICommandSender)player, "item.witchery:glassgoblet.targetnotdrained", new Object[0]);
-			} 
-		} else {
-			ChatUtil.sendTranslated(EnumChatFormatting.RED, (ICommandSender)player, "item.witchery:glassgoblet.targetnottransfixed", new Object[0]);
-		} 
-		//		cir.setReturnValue(false);
+		// Blood amount ignored: hypnosis / paralysis / enslavement only.
+		if (WitcheryUtil.canConvertToVampire(target)) {
+			convertToVampire(target);
+			if (playerEx.getVampireLevel() == 9 && WitcheryUtil.isOwner(stack, player)) {
+				playerEx.increaseVampireLevel();
+			}
+			return true;
+		}
+		ChatUtil.sendTranslated(EnumChatFormatting.RED, (ICommandSender)player, "item.witchery:glassgoblet.targetnottransfixed", new Object[0]);
 		return false;
 	}
 

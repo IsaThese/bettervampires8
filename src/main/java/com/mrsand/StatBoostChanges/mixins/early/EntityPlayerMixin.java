@@ -33,6 +33,24 @@ public abstract class EntityPlayerMixin {
 		}
 	}
 
+	/**
+	 * Vanilla bed pin: {@code isMovementBlocked} clears moveForward/strafe/jump inside
+	 * {@code moveEntityWithHeading} before walk applies. Nest must use this (not post-hoc
+	 * motion zero alone). Unlike Legends {@code cantMove}, this does not lock look.
+	 */
+	@Inject(method = "func_70610_aX", at = @At("RETURN"), cancellable = true)
+	private void bvNestBlocksMovement(CallbackInfoReturnable<Boolean> cir) {
+		if (cir.getReturnValue() != null && cir.getReturnValue().booleanValue()) return;
+		EntityPlayer player = (EntityPlayer) (Object) this;
+		if (!Loader.isModLoaded("legends")) return;
+		try {
+			if (PlayerHelper.isInCoffin(player)) {
+				cir.setReturnValue(Boolean.TRUE);
+			}
+		} catch (Throwable ignored) {
+		}
+	}
+
 	@Inject(method = "func_71043_e", at = @At("HEAD"), cancellable = true)
 	private void overrideCanEatForVampires(boolean alwaysEdible, CallbackInfoReturnable<Boolean> cir) {
 		EntityPlayer player = (EntityPlayer) (Object) this;

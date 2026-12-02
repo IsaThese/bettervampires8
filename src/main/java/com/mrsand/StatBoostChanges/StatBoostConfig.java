@@ -93,6 +93,13 @@ public class StatBoostConfig {
 	 */
 	public static boolean enableDoubleJumpTransvection = true;
 
+	/**
+	 * Nest camera while movement-blocked in a Legends coffin.
+	 * {@code false} (default): keep a standing-height eye (camera above the coffin, free look).
+	 * {@code true}: vanilla bed-style low eye (camera inside the coffin).
+	 */
+	public static boolean coffinUseBedCamera = false;
+
 	/** Lord bare-hand / ability %maxHP vs high-HP targets + TF scales + incoming burst. */
 	public static boolean enableLordColossalCombat = true;
 	/** Min maxHP for colossal % bonus. Wither=300 (excluded at 500); Queen~3000. */
@@ -222,6 +229,11 @@ public class StatBoostConfig {
 				"gameplay",
 				true,
 				"When true, double-tapping Space toggles Legends transvection (must have learned the ability; hotbar not required).");
+		coffinUseBedCamera = config.getBoolean(
+				"coffinUseBedCamera",
+				"coffin",
+				false,
+				"When false (default), nest keeps a standing-height camera above the coffin while movement is blocked. When true, uses vanilla bed-style low eye (camera inside the coffin).");
 		wolfMorphVolume = (float) config.get(
 				"sound",
 				"wolfMorphVolume",

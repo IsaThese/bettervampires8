@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.emoniph.witchery.Witchery;
 import com.emoniph.witchery.common.ExtendedPlayer;
 import com.emoniph.witchery.common.ExtendedVillager;
 import com.emoniph.witchery.item.ItemVampireClothes;
@@ -18,18 +17,15 @@ import com.mrsand.StatBoostChanges.common.management.VExtendedVillager;
 import com.mrsand.StatBoostChanges.util.GeneralUtil;
 import com.mrsand.StatBoostChanges.util.WitcheryUtil;
 
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatStyle;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.EnumChatFormatting;
 
 @Mixin(value = ExtendedVillager.class, remap = false)
@@ -66,40 +62,39 @@ public abstract class ExtendedVillagerMixin {
 			int inQuantity = take;
 			int level = playerEx.getVampireLevel();
 
-			if (level < 9 && level != 2) {
-				inQuantity = 150; // 130 if half works
-			} else if (level == 10) {
-				inQuantity = 264; // 10% of villager dying
+			// Large chunks for mid/high levels (including L9); L10 keeps a slightly larger sip.
+			if (level != 2) {
+				if (level == 10) {
+					inQuantity = 264; // ~10% of villager blood pool
+				} else if (level >= 3) {
+					inQuantity = 150;
+				}
 			}
 
-			float multiplier = 1.0F + (float) Math.random(); // Math.random() returns double [0.0,1.0), so this is
-			// [1.0,2.0)
+			float multiplier = 1.0F + (float) Math.random(); // [1.0, 2.0)
 			quantity = (int) (inQuantity * multiplier);
-			if(level < 9) {
+			if (level != 2 && level >= 3) {
 				quantity = Math.min(quantity, 250);
 			}
 			boolean starve = VExtendedPlayer.get(playerEnt).getBoolean(PlayerKeys.IS_STARVING);
 			boolean caged = VExtendedVillager.villagerIsInCage(villager);
 			boolean ifCagedKill = false;
-			PotionEffect potionEffect = this.villager.getActivePotionEffect(Witchery.Potions.PARALYSED); // func_70660_b
-			boolean isKnockedOut = WitcheryUtil.isKnockedOut(villager); // func_76458_c
-
+			boolean isKnockedOut = WitcheryUtil.isKnockedOut(villager);
 
 			if (starve || level == 1) {
 				quantity = 1500;
 			}
-			// was == 9
 			else if (caged) {
 				quantity = take;
 			}
 
+			// Conscious lottery: keep chance of full drain vs small sip.
 			if (!isKnockedOut && !starve) {
-				double chance = level*.05F + .5F;
-				if(player.worldObj.rand.nextFloat() < chance || caged) {
+				double chance = level * .05F + .5F;
+				if (player.worldObj.rand.nextFloat() < chance || caged) {
 					quantity = 1500;
 					ifCagedKill = true;
-				}
-				else {
+				} else {
 					quantity = take;
 				}
 			}
@@ -117,74 +112,11 @@ public abstract class ExtendedVillagerMixin {
 
 			setBlood(remainder);
 
-			// If blood is low (below 250)
-			if (blood == 0 && caged) {
-			}
-
-
-
 			if (blood == 0 && (!caged || ifCagedKill)) {
-
 				this.villager.setHealth(0.0F);
 				this.villager.onDeath(DamageSource.causePlayerDamage((EntityPlayer) player));
 				playerEx.increaseBloodPower(85);
-				double chance = Math.random();
-				//					if (player.worldObj.rand.nextInt(7) < 3) {
-				//						GeneralUtil.givePlayerItem(playerEnt, new ItemStack(Items.spawn_egg, 1, 120));
-				//					}
-//				if (GeneralUtil.checkForSuspicionWitnesses(playerEnt, 0, 128)) {
-//					WitcheryUtil.spawnHunter(playerEnt, true);
-//				} else {
-//					GeneralUtil.increaseSuspicion(playerEnt, 1500);
-//				}
 				GeneralUtil.villagerDied(playerEnt);
-			}
-			else if (blood < 250 && isKnockedOut) {
-				if(level != 10)
-					this.villager.attackEntityFrom(
-							(DamageSource) new EntityDamageSource(DamageSource.magic.getDamageType(), (Entity) player),
-							1.3F);
-
-
-
-				long percent = taken / 500;
-				int increase = taken;
-				NBTTagCompound nbt = this.villager.getEntityData();
-
-				if (!caged) {
-					if (level == 10)
-						increase = playerEx.getMaxBloodPower();
-					else {
-						increase = (int) Math.round(playerEx.getMaxBloodPower() * .8);
-					}
-//					if (this.villager.getHealth() != 0) {
-//						int bites = nbt.getInteger("bitesLeft") == 0 ? 2 : nbt.getInteger("bitesLeft");
-//						bites--;
-//						nbt.setInteger("bitesLeft", bites);
-//						if (bites == 0) {
-//							nbt.removeTag("bitesLeft");
-//							this.villager.setHealth(0.0F);
-//							this.villager.onDeath(DamageSource.causePlayerDamage((EntityPlayer) player));
-//							if (GeneralUtil.checkForSuspicionWitnesses(playerEnt, 0, 128))
-//								GeneralUtil.spawnHunter(playerEnt);
-//							else {
-//								GeneralUtil.increaseSuspicion(playerEnt, 1000);
-//							}
-//							GeneralUtil.villagerDied(playerEnt);
-//
-//						}
-//						playerEnt.addChatComponentMessage(
-//								new ChatComponentText("They can survive " + bites + " more times")
-//								.setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
-//						// GeneralUtil.sendDebugMessage(playerEnt, "They can only survive " + bites + "
-//						// more times");
-//
-//					}
-				}
-
-				cir.setReturnValue(increase);
-				return;
-
 			}
 			cir.setReturnValue(taken);
 		}

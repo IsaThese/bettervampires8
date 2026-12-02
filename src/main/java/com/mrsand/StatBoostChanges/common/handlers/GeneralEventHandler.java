@@ -122,6 +122,9 @@ public class GeneralEventHandler {
 		// Nest/leave physics: Phase.START only (END setPosition fights packets/movement).
 		if (ModCompat.LEGENDS && player.worldObj != null) {
 			if (event.phase == Phase.START) {
+				if (CoffinSleepUtil.isInCoffin(player)) {
+					CoffinSleepUtil.tickNestPin(player, "start");
+				}
 				if (!player.worldObj.isRemote) {
 					CoffinSleepUtil.tickPostLeaveSettleStart(player);
 					CoffinDebug.tickServer(player);
@@ -134,9 +137,12 @@ public class GeneralEventHandler {
 					CoffinPoseDebug.checkNoClipFlip(player);
 					CoffinPoseDebug.checkCsGap(player);
 				}
-			} else if (event.phase == Phase.END && !player.worldObj.isRemote) {
-				// Read-only debug — no nest soft-pin / settle re-pin on END.
-				if (CoffinPoseDebug.enabled()) {
+			} else if (event.phase == Phase.END) {
+				// Living update re-applies walk motion after START — pin again at END.
+				if (CoffinSleepUtil.isInCoffin(player)) {
+					CoffinSleepUtil.tickNestPin(player, "end");
+				}
+				if (!player.worldObj.isRemote && CoffinPoseDebug.enabled()) {
 					CoffinPoseDebug.tickDense(player, "TICK_END");
 					CoffinPoseDebug.checkNestDesync(player);
 					CoffinPoseDebug.checkLeaveDesync(player);
@@ -840,7 +846,7 @@ public class GeneralEventHandler {
 		LordKnockback.restoreMotion((EntityPlayer) event.entity);
 	}
 
-	/** Nested Vampire Lords cannot be chipped by leftover mob swings. */
+	/** Nested Vampire Lords cannot be chipped by leftover mob swings (stakes still allowed). */
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void cancelAttackOnNestingLord(LivingAttackEvent event) {
 		if (event.entity == null || event.entity.worldObj == null || event.entity.worldObj.isRemote) return;
@@ -848,6 +854,10 @@ public class GeneralEventHandler {
 		EntityPlayer player = (EntityPlayer) event.entity;
 		if (!DaywalkerControl.isVampireLord(player)) return;
 		if (!CoffinSleepUtil.isInCoffin(player)) return;
+		Entity src = event.source != null ? event.source.getEntity() : null;
+		if (src instanceof EntityPlayer && CoffinSleepUtil.isHorrorStakeWeapon((EntityPlayer) src)) {
+			return; // HorrorCommonEventHandler.onHit stake / wooden sword
+		}
 		event.setCanceled(true);
 	}
 
@@ -1302,11 +1312,11 @@ public class GeneralEventHandler {
 			LordColossalCombat.clearEngagementAntiHeal(living);
 		}
 		Entity attacker = event.source != null ? event.source.getEntity() : null;
-		if (attacker == null) return;
-		if (attacker instanceof EntityPlayer) {
-			EntityPlayer player = (EntityPlayer) attacker;
-//			GeneralUtil.sendDebugMessage(player, "entity living base was killed");
-//			GeneralUtil.sendDebugMessage(player, "NBTOptional?: " + living.writeToNBTOptional(new NBTTagCompound()));
-		}
+		if (!(attacker instanceof EntityPlayer)) return;
+		EntityPlayer player = (EntityPlayer) attacker;
+		if (player.worldObj == null || player.worldObj.isRemote) return;
+		if (!(living instanceof EntityVillager)) return;
+		if (!GeneralUtil.isVampire(player)) return;
+		WitcheryUtil.tryGrantVillagerKillRewards(player, (EntityVillager) living);
 	}
 }

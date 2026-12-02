@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.emoniph.witchery.common.ExtendedPlayer;
+import com.mrsand.StatBoostChanges.StatBoostConfig;
 import com.mrsand.StatBoostChanges.abilities.VampireSunRules;
 import com.mrsand.StatBoostChanges.common.management.PlayerKeys;
 import com.mrsand.StatBoostChanges.common.management.VExtendedPlayer;
@@ -69,11 +70,30 @@ public final class CoffinSleepUtil {
 	private static final int LEAVE_LOCK_GOOD_TICKS = 40;
 	private static final String NBT_LEAVE_LOCK_GOOD = "BvLeaveLockGood";
 
-	/** Forge/Legends standing eyeHeight (not yOffset). */
+	/** Forge/Legends standing eyeHeight field (Legends SCALE path). */
 	public static final float STANDING_EYE_HEIGHT = 0.12F;
 	public static final float STANDING_Y_OFFSET = 1.62F;
-	/** Same Y Legends uses when placing the player in a coffin ({@code blockY + 0.9375}). */
+	/** Mattress top relative to coffin block Y (stock Legends / vanilla bed sleep posY). */
 	public static final float LEGENDS_COFFIN_Y = 0.9375F;
+	/**
+	 * Free-look nest entity Y = mattress + standing {@code yOffset}.
+	 * Stock Legends uses mattress alone with {@code yOffset=1.62}, which buries the BB
+	 * ({@code posY - yOffset}) and puts {@code orientCamera} on the mattress ({@code f1=0}).
+	 * Standing convention keeps feet on the mattress and the eye at {@code camY≈mattress+1.62}.
+	 */
+	public static final float NEST_FREE_ENTITY_Y = LEGENDS_COFFIN_Y + STANDING_Y_OFFSET;
+	/** Default nest camera: vanilla standing {@code getEyeHeight} (above coffin). */
+	public static final float NEST_FREE_CAMERA_EYE_HEIGHT = 1.62F;
+	/** Optional bed camera: vanilla sleeping eye height. */
+	public static final float BED_CAMERA_EYE_HEIGHT = 0.2F;
+
+	/** Target nest {@code posY} for pin/snap (free = standing convention; bedCam = mattress). */
+	public static double nestEntityY(int bedBlockY) {
+		if (StatBoostConfig.coffinUseBedCamera) {
+			return bedBlockY + LEGENDS_COFFIN_Y;
+		}
+		return bedBlockY + NEST_FREE_ENTITY_Y;
+	}
 
 	/** Block Y of the player's feet (AABB minY), not entity/posY. */
 	public static int getFeetBlockY(EntityPlayer player) {
@@ -220,11 +240,12 @@ public final class CoffinSleepUtil {
 				+ " open=" + isOpenCoffin(b) + " closed=" + isClosedCoffin(b);
 	}
 
-	/** Call after successful enter (setInCoffin true). Does not move the player. */
+	/** Call after successful enter (setInCoffin true). One-time nest pose snap (stock enter). */
 	public static void onEnterCoffin(EntityPlayer player) {
 		if (player == null || player.worldObj == null) return;
 		clearClientLeaveLock(player);
 		clearLeaveStand(player);
+		snapToNestPoseOnce(player);
 		if (player.worldObj.isRemote) {
 			CoffinPoseDebug.dump(player, "ENTER");
 			return;
@@ -238,6 +259,18 @@ public final class CoffinSleepUtil {
 		CoffinPoseDebug.dump(player, "ENTER");
 	}
 
+	/** Nest enter snap: center XZ, Y from {@link #nestEntityY}. Not called each tick. */
+	public static void snapToNestPoseOnce(EntityPlayer player) {
+		if (player == null || player.worldObj == null) return;
+		ChunkCoordinates bed = bedLocation(player);
+		if (bed == null) return;
+		player.motionX = 0.0D;
+		player.motionY = 0.0D;
+		player.motionZ = 0.0D;
+		player.setPosition(bed.posX + 0.5D, nestEntityY(bed.posY), bed.posZ + 0.5D);
+		syncNestInterp(player);
+	}
+
 	/**
 	 * Client leave edge: collision only. Does not write motion, fall, rotation, size, or offsets.
 	 */
@@ -246,13 +279,93 @@ public final class CoffinSleepUtil {
 		player.noClip = false;
 	}
 
+	/** Saved camera yaw while F5 body is forced to coffin facing for one render pass. */
+	private static final ThreadLocal<Float> NEST_RENDER_YAW_RESTORE = new ThreadLocal<Float>();
+
 	/**
-	 * Keep the lying model aligned with the coffin while camera yaw stays free.
-	 * Does not write rotationYaw / rotationYawHead / rotationPitch.
+	 * Keep the lying/F5 model coffin-aligned while camera look stays free.
+	 * Temporarily sets {@code rotationYaw} to FORCED_ROTATION for the render pass only
+	 * (Legends lying rotate often uses yaw, not only renderYawOffset).
 	 */
 	public static void pinNestBodyFacing(EntityPlayer player) {
 		if (player == null || !Loader.isModLoaded("legends") || !isInCoffin(player)) return;
 		applyNestFacing(player);
+	}
+
+	/** Restore camera yaw after nest body render (pair with {@link #pinNestBodyFacing}). */
+	public static void restoreNestBodyFacing(EntityPlayer player) {
+		if (player == null) return;
+		Float saved = NEST_RENDER_YAW_RESTORE.get();
+		if (saved == null) return;
+		NEST_RENDER_YAW_RESTORE.remove();
+		player.rotationYaw = saved.floatValue();
+	}
+
+	/**
+	 * Nest backup pin (motion/fields). Primary lock is vanilla {@code isMovementBlocked}
+	 * while nested. END may soft-snap if packets drifted pose.
+	 */
+	public static void tickNestPin(EntityPlayer player) {
+		tickNestPin(player, "pin");
+	}
+
+	public static void tickNestPin(EntityPlayer player, String phaseTag) {
+		if (player == null || player.worldObj == null) return;
+		if (!Loader.isModLoaded("legends") || !isInCoffin(player)) return;
+
+		player.motionX = 0.0D;
+		player.motionY = 0.0D;
+		player.motionZ = 0.0D;
+		player.moveForward = 0.0F;
+		player.moveStrafing = 0.0F;
+		player.isJumping = false;
+		player.fallDistance = 0.0F;
+		player.setSprinting(false);
+		player.onGround = true;
+
+		// Soft-snap at END only — corrects packet drift; enter already did one-shot snap.
+		if ("end".equals(phaseTag)) {
+			ChunkCoordinates bed = bedLocation(player);
+			if (bed != null) {
+				double tx = bed.posX + 0.5D;
+				double ty = nestEntityY(bed.posY);
+				double tz = bed.posZ + 0.5D;
+				double dx = player.posX - tx;
+				double dy = player.posY - ty;
+				double dz = player.posZ - tz;
+				if (dx * dx + dy * dy + dz * dz > 0.01D) {
+					player.setPosition(tx, ty, tz);
+					syncNestInterp(player);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Client-only helper: clear MovementInput so moveEntityWithHeading cannot re-inject walk.
+	 * Implemented in ClientEventHandler to avoid linking EntityPlayerSP on dedicated server.
+	 */
+	public static void clearNestWalkFields(EntityPlayer player) {
+		if (player == null) return;
+		player.moveForward = 0.0F;
+		player.moveStrafing = 0.0F;
+		player.isJumping = false;
+	}
+
+	/** Horror/Legends stake or wooden sword used for coffin staking (mirrors Horror onHit). */
+	public static boolean isHorrorStakeWeapon(EntityPlayer attacker) {
+		if (attacker == null || !Loader.isModLoaded("legends")) return false;
+		net.minecraft.item.ItemStack held = attacker.getCurrentEquippedItem();
+		if (held == null || held.getItem() == null) return false;
+		net.minecraft.item.Item item = held.getItem();
+		boolean stakeOrWood = item == com.tihyo.legends.items.RegisterItems.stake
+				|| item == net.minecraft.init.Items.wooden_sword;
+		if (!stakeOrWood) return false;
+		try {
+			return com.tihyo.legends.management.LegendsHelper.canUseMonsterHunterWeapons(attacker);
+		} catch (Throwable t) {
+			return true;
+		}
 	}
 
 	private static void applyNestFacing(EntityPlayer player) {
@@ -261,6 +374,10 @@ public final class CoffinSleepUtil {
 			Object fr = com.tihyo.legends.management.properties.LegendsProperties.FORCED_ROTATION.get(player);
 			if (!(fr instanceof Float)) return;
 			float facing = ((Float) fr).floatValue();
+			if (NEST_RENDER_YAW_RESTORE.get() == null) {
+				NEST_RENDER_YAW_RESTORE.set(Float.valueOf(player.rotationYaw));
+			}
+			player.rotationYaw = facing;
 			player.renderYawOffset = facing;
 			player.prevRenderYawOffset = facing;
 		} catch (Throwable ignored) {

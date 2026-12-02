@@ -19,6 +19,7 @@ import com.mrsand.StatBoostChanges.util.VampirismUtil;
 import com.mrsand.StatBoostChanges.util.WebPassDebug;
 import com.mrsand.StatBoostChanges.util.WitcheryUtil;
 import com.tihyo.legends.management.LegendsHelper;
+import com.tihyo.legends.management.properties.LegendsProperties;
 import com.tihyo.legends.morph.MorphHelper;
 
 import cpw.mods.fml.common.Loader;
@@ -56,12 +57,17 @@ public class LegendsEventHandler {
 				return;
 			}
 			boolean isVampireBeast = MorphHelper.isVampireBeast(player);
+			boolean isTrueForm = MorphHelper.isDraculaTrueForm(player);
 			boolean isFuryActive = VampireRestoredAbilities.isDemonicFuryActive(player);
+			boolean isWrathActive = LegendsAbilityBridge.isVampiresWrath(player);
 			boolean isBiteActive = LegendsAbilityBridge.isVampireBite(player);
+			boolean isFurySwipes = LegendsAbilityBridge.getIntProp(player, LegendsProperties.FURY_SWIPES) > 0;
+			boolean combatKill = isVampireBeast || isTrueForm || isFuryActive || isWrathActive
+					|| isBiteActive || isFurySwipes;
 
 			boolean holdingCane = player.getHeldItem() != null && player.getHeldItem().getItem() == Witchery.Items.CANE_SWORD;
 
-			if (holdingCane && !isVampireBeast && !isFuryActive && !isBiteActive) {
+			if (holdingCane && !combatKill) {
 				return;
 			}
 
@@ -75,13 +81,7 @@ public class LegendsEventHandler {
 				} else {
 					SuspicionUtil.increaseSuspicion(player, 1700);
 				}
-				if (isVampireBeast) {
-					WitcheryUtil.increaseLegendsVampire(player, 3);
-				} else if (isFuryActive) {
-					WitcheryUtil.increaseLegendsVampire(player, 2);
-				} else if (isBiteActive) {
-					WitcheryUtil.increaseLegendsVampire(player, 1);
-				}
+				// Villager vamp-level / XP are granted in GeneralEventHandler (entityId debounce).
 			}
 
 			// Blood Power Logic
@@ -90,15 +90,14 @@ public class LegendsEventHandler {
 				if (WitcheryUtil.getBlood(villager) >= 100) {
 					WitcheryUtil.increaseBloodPower(player, (int) (WitcheryUtil.getMaxBloodPower(player)));
 					WitcheryUtil.villagerDied(player, false);
-					if (isVampireBeast && GeneralUtil.getClosestVillage(entity, 128) != null) {
-						LegendsUtil.addVampireKillSkillPoints(player);
-					}
 				} else {
 					WitcheryUtil.increaseBloodPower(player, (int) (WitcheryUtil.getMaxBloodPower(player) * 0.1F * multiplier));
 				}
 			} else if (isGuard) {
 				WitcheryUtil.increaseBloodPower(player, (int) (WitcheryUtil.getMaxBloodPower(player) * 0.1F) * multiplier);
-				if (isVampireBeast) LegendsUtil.addVampireKillSkillPoints(player);
+				if (combatKill) {
+					LegendsUtil.addVampireKillSkillPoints(player);
+				}
 			}
 		}
 	}

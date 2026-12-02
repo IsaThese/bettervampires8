@@ -747,6 +747,8 @@ public class LegendsUtil {
 		if (player == null || player.worldObj == null || player.worldObj.isRemote) return;
 		if (!Loader.isModLoaded("legends")) return;
 		LegacyHelper.addSkillPoints(player, 60);
+		// Villager / kill rewards also grant vanilla XP levels (same as /xplevel add).
+		player.addExperienceLevel(20);
 	}
 	public static boolean getWeakness(EntityPlayer player) {
 		if(player == null) return true;

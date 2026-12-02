@@ -1,6 +1,9 @@
 package com.mrsand.StatBoostChanges.util;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import com.emoniph.witchery.Witchery;
 import com.emoniph.witchery.brewing.potions.PotionEnslaved;
@@ -27,9 +30,12 @@ import com.emoniph.witchery.util.ParticleEffect;
 import com.emoniph.witchery.util.SoundEffect;
 import com.emoniph.witchery.util.TargetPointUtil;
 import com.emoniph.witchery.util.TimeUtil;
+import com.mrsand.StatBoostChanges.abilities.VampireRestoredAbilities;
 import com.mrsand.StatBoostChanges.common.management.PlayerKeys;
 import com.mrsand.StatBoostChanges.common.management.VExtendedPlayer;
 import com.tihyo.legends.legacy.LegacyHelper;
+import com.tihyo.legends.management.properties.LegendsProperties;
+import com.tihyo.legends.morph.MorphHelper;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -700,6 +706,17 @@ public class WitcheryUtil {
 		// Specific check for Villagers sleeping
 		return (living instanceof EntityVillager) && ExtendedVillager.get((EntityVillager) living).isSleeping();
 	}
+
+	/**
+	 * Goblet convert gate: paralysis (any amp), enslavement, or hypnosis thrall ({@code tranced}).
+	 * Blood amount is not required.
+	 */
+	public static boolean canConvertToVampire(EntityLiving target) {
+		if (target == null) return false;
+		if (target.isPotionActive(Witchery.Potions.PARALYSED)) return true;
+		if (PotionEnslaved.isMobEnslaved(target)) return true;
+		return target.getEntityData().getBoolean("tranced");
+	}
 	public static boolean isSleeping(EntityVillager villager) {
 		if (!(villager instanceof EntityVillager)) return false;
 
@@ -965,24 +982,61 @@ public class WitcheryUtil {
 		return false;
 	}
 
-	//Bonus not really used atm, was for vampire form
+	/** Last villager entityId that granted kill rewards per player (drink-hold debounce). */
+	private static final Map<UUID, Integer> LAST_VILLAGER_KILL_REWARD_ID = new HashMap<UUID, Integer>();
+
+	/**
+	 * Server-only: grant Witchery vamp levels + skill points/XP for a villager kill.
+	 * Skips if this player already received rewards for the same entity ID (drink-hold spam).
+	 * @return true if rewards were granted
+	 */
+	public static boolean tryGrantVillagerKillRewards(EntityPlayer player, EntityVillager villager) {
+		if (player == null || villager == null || player.worldObj == null || player.worldObj.isRemote) {
+			return false;
+		}
+		if (!Loader.isModLoaded("witchery")) {
+			return false;
+		}
+		UUID key = player.getUniqueID();
+		int entityId = villager.getEntityId();
+		Integer last = LAST_VILLAGER_KILL_REWARD_ID.get(key);
+		if (last != null && last.intValue() == entityId) {
+			return false;
+		}
+		LAST_VILLAGER_KILL_REWARD_ID.put(key, Integer.valueOf(entityId));
+
+		int amount = 1;
+		if (Loader.isModLoaded("legends")) {
+			boolean wrath = LegendsAbilityBridge.isVampiresWrath(player);
+			boolean trueForm = MorphHelper.isDraculaTrueForm(player);
+			boolean beast = MorphHelper.isVampireBeast(player);
+			boolean fury = VampireRestoredAbilities.isDemonicFuryActive(player);
+			boolean bite = LegendsAbilityBridge.isVampireBite(player);
+			boolean furySwipes = LegendsAbilityBridge.getIntProp(player, LegendsProperties.FURY_SWIPES) > 0;
+			if (wrath) {
+				amount = 3;
+			} else if (trueForm || beast || fury) {
+				amount = 2;
+			} else if (bite || furySwipes) {
+				amount = 1;
+			}
+		}
+		increaseLegendsVampire(player, amount);
+		LegendsUtil.addVampireKillSkillPoints(player);
+		return true;
+	}
+
+	/** Flavor / quest / L10 buffs only — level and XP come from {@link #tryGrantVillagerKillRewards}. */
 	public static void villagerDied(EntityPlayer player, Boolean levelUp) {
 		ExtendedPlayer playerEx = ExtendedPlayer.get(player);
-		int more = 0;
 	
 		if (!player.worldObj.isRemote) {
 			playerEx.increaseBloodPower(50);
 			player.addChatComponentMessage(new ChatComponentText("The taste lingers")
 					.setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
-			if (playerEx.getVampireLevel() < 9) {
-				if(levelUp)
-					increaseLegendsVampire(player);
-				playerEx.resetVampireQuestCounter();
-				playerEx.sync();
-				LegendsUtil.addVampireKillSkillPoints(player);
-			}
+			playerEx.resetVampireQuestCounter();
+			playerEx.sync();
 			if (playerEx.getVampireLevel() == 10) {
-				LegendsUtil.addVampireKillSkillPoints(player);
 				player.addPotionEffect(new PotionEffect(Potion.regeneration.id, 20*30, 1));
 				player.addPotionEffect(new PotionEffect(Potion.moveSpeed.id, 20*60*7, 2));
 				player.addPotionEffect(new PotionEffect(Potion.damageBoost.id, 20*60, 2));

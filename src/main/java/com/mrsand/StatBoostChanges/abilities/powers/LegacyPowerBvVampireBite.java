@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.google.common.collect.Lists;
 import com.mrsand.StatBoostChanges.util.LegendsUtil;
+import com.tihyo.legends.handlers.PowersHandler;
 import com.tihyo.legends.legacy.LegacyHelper;
 import com.tihyo.legends.legacy.LegacyPower;
 import com.tihyo.legends.legacy.LegacyRegistry;
@@ -56,9 +57,12 @@ public class LegacyPowerBvVampireBite extends LegacyPower {
 		// match stock vampireBite and do not re-block here.
 		if (!player.worldObj.isRemote) {
 			if (LegendsUtil.isDraculaTrueForm(player)) {
+				// Claw channel — no fangs (stock fury swipes behavior).
 				LegendsUtil.furySwipes(player, FURY_SWIPES_SECONDS);
 			} else {
+				// Match stock LegacyPowerVampireBite: bite then fangs(true) so hiss always plays.
 				LegendsUtil.vampireBite(player, BITE_SECONDS);
+				PowersHandler.vampireFangs(player, true);
 			}
 			LegacyHelper.setCooldown(player, key, 400);
 		}

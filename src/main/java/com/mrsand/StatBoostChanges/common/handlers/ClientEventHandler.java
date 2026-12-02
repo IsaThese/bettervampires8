@@ -1,6 +1,7 @@
 package com.mrsand.StatBoostChanges.common.handlers;
 
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
 
 import com.mrsand.StatBoostChanges.StatBoostChanges;
 import com.mrsand.StatBoostChanges.StatBoostConfig;
@@ -29,6 +30,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import de.teamlapen.vampirism.entity.player.skills.BatSkill;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ChatComponentText;
@@ -80,6 +82,20 @@ public class ClientEventHandler {
 	}
 
 	/**
+	 * Free-cam nest raises {@code posY} by {@code 1.62} for {@code orientCamera}, but
+	 * {@code RenderPlayer} draws at {@code posY - yOffset} (Legends lying {@code yOff≈2.42}).
+	 * That lifts the F5 body by exactly {@code 1.62} vs stock mattress pose — lower the
+	 * model only; camera posY stays high.
+	 */
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void onRenderPlayerNestBodyHeight(RenderPlayerEvent.Pre event) {
+		if (event.entityPlayer == null || !Loader.isModLoaded("legends")) return;
+		if (!PlayerHelper.isInCoffin(event.entityPlayer)) return;
+		if (StatBoostConfig.coffinUseBedCamera) return;
+		GL11.glTranslatef(0.0F, -CoffinSleepUtil.STANDING_Y_OFFSET, 0.0F);
+	}
+
+	/**
 	 * Pin body facing so the F5 model stays coffin-aligned while camera look stays free.
 	 */
 	@SubscribeEvent(priority = EventPriority.LOWEST)
@@ -87,6 +103,13 @@ public class ClientEventHandler {
 		if (event.entityPlayer == null || !Loader.isModLoaded("legends")) return;
 		if (!PlayerHelper.isInCoffin(event.entityPlayer)) return;
 		CoffinSleepUtil.pinNestBodyFacing(event.entityPlayer);
+	}
+
+	/** Restore free-look yaw after nest body was forced for this render pass. */
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void onRenderPlayerNestFacingRestore(RenderPlayerEvent.Post event) {
+		if (event.entityPlayer == null || !Loader.isModLoaded("legends")) return;
+		CoffinSleepUtil.restoreNestBodyFacing(event.entityPlayer);
 	}
 
 	/** After nest yOffset clamp (same LOWEST, registered after). */
@@ -174,6 +197,16 @@ public class ClientEventHandler {
 			// START: nest soft-pin, or leave-lock AABB assert before entity update.
 			if (event.phase == TickEvent.Phase.START) {
 				if (inCoffin) {
+					if (p instanceof EntityPlayerSP) {
+						EntityPlayerSP sp = (EntityPlayerSP) p;
+						if (sp.movementInput != null) {
+							sp.movementInput.moveForward = 0.0F;
+							sp.movementInput.moveStrafe = 0.0F;
+							sp.movementInput.jump = false;
+						}
+					}
+					CoffinSleepUtil.clearNestWalkFields(p);
+					CoffinSleepUtil.tickNestPin(p, "start");
 					if (CoffinPoseDebug.enabled()) {
 						CoffinPoseDebug.tickDense(p, "TICK_START");
 						CoffinPoseDebug.checkNestDesync(p);
@@ -205,6 +238,16 @@ public class ClientEventHandler {
 			// Nest soft-pin is START-only (no END setPosition).
 			inCoffin = PlayerHelper.isInCoffin(p);
 			if (inCoffin) {
+				if (p instanceof EntityPlayerSP) {
+					EntityPlayerSP sp = (EntityPlayerSP) p;
+					if (sp.movementInput != null) {
+						sp.movementInput.moveForward = 0.0F;
+						sp.movementInput.moveStrafe = 0.0F;
+						sp.movementInput.jump = false;
+					}
+				}
+				CoffinSleepUtil.clearNestWalkFields(p);
+				CoffinSleepUtil.tickNestPin(p, "end");
 				leaveStandingTicks = 0;
 				CoffinDebug.tickPose(p);
 				if (CoffinPoseDebug.enabled()) {
