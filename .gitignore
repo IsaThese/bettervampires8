@@ -166,8 +166,8 @@ tmp_orespawn/
 tmp_*.txt
 *.javap.txt
 
-# Accidental extracted/class dumps at repo root (not source)
-/com/tihyo/
+# Accidental extracted/class dumps at repo root (not source; real code is under src/)
+/com/
 
 # Built jars stay out of git. Dependency jars in lib/ are tracked with Git LFS (private repo).
 *.jar
