@@ -4,13 +4,16 @@ import java.util.List;
 
 import com.google.common.collect.Lists;
 import com.mrsand.StatBoostChanges.util.LegendsUtil;
+import com.mrsand.StatBoostChanges.util.VampireCriticalState;
 import com.tihyo.legends.legacy.LegacyHelper;
 import com.tihyo.legends.legacy.LegacyPower;
 import com.tihyo.legends.legacy.LegacyRegistry;
 import com.tihyo.legends.legacy.LegendsLegacy;
 import com.tihyo.legends.legacy.PowerType;
+import com.tihyo.legends.management.LegendsChatFormat;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.ChatComponentText;
 
 /**
  * Castlevania Dracula Teleport / Electric Wave (True Form).
@@ -53,6 +56,14 @@ public class LegacyPowerBvDraculaTeleport extends LegacyPower {
 		if (LegacyHelper.getCooldown(player, key) != LegacyHelper.getCooldownMax(player, key)) return;
 		if (LegacyHelper.getLegacyClass(player) == null
 				|| LegacyHelper.getLegacyClass(player).getWeaknesses(player)) {
+			return;
+		}
+		// Critical thirst + empty blood: no Castlevania teleport (Electric Wave still OK in TF).
+		if (!LegendsUtil.isDraculaTrueForm(player) && VampireCriticalState.blocksCastlevaniaTeleport(player)) {
+			if (!player.worldObj.isRemote) {
+				player.addChatMessage(new ChatComponentText(
+						LegendsChatFormat.red + "Too weak to teleport."));
+			}
 			return;
 		}
 		if (!player.worldObj.isRemote) {

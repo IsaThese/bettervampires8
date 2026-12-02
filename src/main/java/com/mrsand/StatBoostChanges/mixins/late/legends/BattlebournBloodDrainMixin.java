@@ -5,7 +5,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Slice;
 
-import com.mrsand.StatBoostChanges.util.LordColossalCombat;
 import com.mrsand.StatBoostChanges.util.VampiricDrainHits;
 import com.tihyo.battlebourn.handlers.BattlebournCommonEventHandler;
 import com.tihyo.legends.management.DamageHelper;
@@ -16,8 +15,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
 
 /**
- * Vampiric Drain: config range/wideness targeting + clear OreSpawn/vanilla i-frames
- * on blood-pulse ticks so large bosses take full DamageHelper hits (incl. colossal %).
+ * Vampiric Drain: config range/wideness targeting. Lord pulsing pace / boss
+ * lockout clear lives in {@code DamageHelperColossalMixin}.
  */
 @Mixin(value = BattlebournCommonEventHandler.class, remap = false)
 public abstract class BattlebournBloodDrainMixin {
@@ -68,9 +67,6 @@ public abstract class BattlebournBloodDrainMixin {
 		EntityPlayer player = (EntityPlayer) attacker;
 		if (!VampiricDrainHits.isDrainDamagePulse(player)) {
 			return;
-		}
-		if (victim instanceof EntityLivingBase) {
-			LordColossalCombat.clearBossIframes((EntityLivingBase) victim);
 		}
 		DamageHelper.attack(victim, attacker, source, damage);
 	}

@@ -35,14 +35,17 @@ public class LateMixinsLoader implements ILateMixinLoader {
 		if (loadedMods.contains("legends")) {
 			mixins.add("legends.BlockAltarMixin");
 			mixins.add("legends.DamageHelperColossalMixin");
+			mixins.add("legends.DamageHelperKnockbackMixin");
 			mixins.add("legends.EntityHerobrineHostilityMixin");
 			mixins.add("legends.EntitySmartCreatureHostilityMixin");
 			mixins.add("legends.EntitySmartWaterCreatureHostilityMixin");
 			mixins.add("legends.EntityVampireMixin");
 			mixins.add("legends.BattlebournBatHordeMixin");
+			mixins.add("legends.BattlebournBloodDrainMixin");
 			mixins.add("legends.BlockHorrorCoffinMixin");
 			mixins.add("legends.HorrorCommonEventHandlerMixin");
 			mixins.add("legends.LegendsAbilitiesPacketMixin");
+			mixins.add("legends.LegendsHelperGetTargetNameMixin");
 			mixins.add("legends.LegacyHelperMixin");
 			mixins.add("legends.LegacyPowerFormAbilityMixin");
 			mixins.add("legends.ModelDraculaMixin");
@@ -70,6 +73,10 @@ public class LateMixinsLoader implements ILateMixinLoader {
 		if (loadedMods.contains("vampirism")) {
 			mixins.add("BlockCoffinVampirismMixin");
 			mixins.add("VampirePlayerMixin");
+		}
+
+		if (loadedMods.contains("millenaire")) {
+			mixins.add("millenaire.RenderMillVillagerTextureMixin");
 		}
 
 		return mixins;

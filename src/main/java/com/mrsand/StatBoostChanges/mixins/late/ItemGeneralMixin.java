@@ -88,19 +88,11 @@ public abstract class ItemGeneralMixin {
 	        for (int dy : heights) {
 	            if (dy < 1 || dy > 250) continue;
 
-	            boolean isSafeFromSun = true;
-	            if (entity instanceof EntityPlayer && GeneralUtil.isVampire((EntityPlayer)entity)) {
-	                // Check sun safety in the target dimension's WorldServer context
-	                if (worldServer.isDaytime() && worldServer.canBlockSeeTheSky(x, dy + 1, z)) {
-	                    isSafeFromSun = false;
-	                }
-	            }
-
 	            // Structural Integrity Check: Solid floor + 2 blocks of air headspace in target dimension
+	            // (Open-sky / daytime is no longer a hard reject — bind warns instead.)
 	            if (!BlockUtil.isReplaceableBlock((World)worldServer, x, dy, z)      
 	                    && BlockUtil.isReplaceableBlock((World)worldServer, x, dy + 1, z)   
-	                    && BlockUtil.isReplaceableBlock((World)worldServer, x, dy + 2, z)   
-	                    && isSafeFromSun)                                                   
+	                    && BlockUtil.isReplaceableBlock((World)worldServer, x, dy + 2, z))
 	            {
 	                if (entity instanceof EntityPlayer) {
 	                    EntityPlayer player = (EntityPlayer) entity;

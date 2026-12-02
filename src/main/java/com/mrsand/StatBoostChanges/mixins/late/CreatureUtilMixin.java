@@ -11,6 +11,7 @@ import com.emoniph.witchery.item.ItemVampireClothes;
 import com.emoniph.witchery.util.CreatureUtil;
 import com.emoniph.witchery.util.EntityUtil;
 import com.emoniph.witchery.util.SoundEffect;
+import com.mrsand.StatBoostChanges.StatBoostConfig;
 import com.mrsand.StatBoostChanges.common.management.PlayerKeys;
 import com.mrsand.StatBoostChanges.common.management.VExtendedPlayer;
 import com.mrsand.StatBoostChanges.util.LegendsUtil;
@@ -119,8 +120,9 @@ public abstract class CreatureUtilMixin {
 						playerEx.setBloodPower((int) Math.round(playerEx.getMaxBloodPower() * .25)); //.333 or .5? //.35 causes it to go back
 					}
 					else {
-						//						playerEx.decreaseBloodPower(300, true);
-						playerEx.setBloodPower(Math.max(bloodPower- 300, 0)); //Max logic should already be applied, but ok
+						int cost = StatBoostConfig.vampireDeathSaveBloodCost;
+						if (cost < 0) cost = 0;
+						playerEx.setBloodPower(Math.max(bloodPower - cost, 0));
 					}
 
 					// Do not re-ignite after death-save while fire-immune / invuln window.

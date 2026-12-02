@@ -28,12 +28,58 @@ public class GuiHandler implements IGuiHandler {
 			return new GUIConvertBack();
 		}
 		if (ID == ID_SKILL) {
-			return new GUISelectSkill();
+			return bvOpenSkillGui();
 		}
 		if (ID == ID_MINION_CONTROL) {
 			return new GUIMinionControl();
 		}
 		return null;
+	}
+
+	/** Debug-instrumented skill GUI open — keep until post-fix verification. */
+	private static Object bvOpenSkillGui() {
+		// #region agent log
+		ClassLoader cl = GuiHandler.class.getClassLoader();
+		boolean alreadyLoaded = false;
+		try {
+			java.lang.reflect.Method find = ClassLoader.class.getDeclaredMethod("findLoadedClass", String.class);
+			find.setAccessible(true);
+			alreadyLoaded = find.invoke(cl, "de.teamlapen.vampirism.client.gui.GUISelectSkill") != null;
+		} catch (Throwable ignored) {
+		}
+		String jarHint = "unknown";
+		try {
+			java.net.URL url = cl.getResource("de/teamlapen/vampirism/client/gui/GUISelectSkill.class");
+			jarHint = url == null ? "null-url" : String.valueOf(url);
+		} catch (Throwable t) {
+			jarHint = "url-ex:" + t.getClass().getSimpleName();
+		}
+		boolean pieBytes = false;
+		try {
+			pieBytes = cl.getResource("de/teamlapen/vampirism/client/gui/GUIPieMenu.class") != null;
+		} catch (Throwable ignored) {
+		}
+		com.mrsand.StatBoostChanges.util.AgentDebugLog.log("A", "GuiHandler.bvOpenSkillGui:pre",
+				"opening skill GUI",
+				"{\"alreadyLoaded\":" + alreadyLoaded + ",\"pieMenuResource\":" + pieBytes + ",\"loader\":\""
+						+ cl.getClass().getName() + "\",\"classUrl\":\""
+						+ jarHint.replace("\\", "\\\\").replace("\"", "\\\"") + "\"}");
+		try {
+			Object gui = new GUISelectSkill();
+			com.mrsand.StatBoostChanges.util.AgentDebugLog.log("B", "GuiHandler.bvOpenSkillGui:ok",
+					"GUISelectSkill constructed",
+					"{\"guiClass\":\"" + gui.getClass().getName() + "\"}");
+			return gui;
+		} catch (NoClassDefFoundError t) {
+			com.mrsand.StatBoostChanges.util.AgentDebugLog.logThrowable("C", "GuiHandler.bvOpenSkillGui:ncdfe",
+					"GUISelectSkill NoClassDefFoundError", t);
+			return null;
+		} catch (Throwable t) {
+			com.mrsand.StatBoostChanges.util.AgentDebugLog.logThrowable("D", "GuiHandler.bvOpenSkillGui:new",
+					"GUISelectSkill construct failed", t);
+			return null;
+		}
+		// #endregion
 	}
 
 	@Override

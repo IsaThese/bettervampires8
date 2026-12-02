@@ -91,6 +91,7 @@ dependencies {
     compileOnly files('lib/electro.jar')
     compileOnly files('lib/Vampirism-1.7.10-0.7.9.jar')
     compileOnly files('lib/Morph-Beta-0.9.2.jar')
+    compileOnly files('lib/millenaire-6.0.2.jar')
     //compileOnly("lib/Electroblob's Wizardry - 1.1.6 - MC 1.7.10")
     compileOnly files('lib/Waila-1.5.10_1.7.10.jar')
     compileOnly files('lib/Guide-API-1.7.10-1.0.1-20-deobf.jar')

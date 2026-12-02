@@ -20,11 +20,11 @@ public final class VampireClothesRepair {
 
 	public static final int PASSIVE_INTERVAL_TICKS = 40;
 	public static final float PASSIVE_BLOOD_FLOOR = 0.40F;
-	/** Scaled for the 1000-durability pool (~iron-tier relative mend rate). */
-	public static final int PASSIVE_MEND_AMOUNT = 4;
+	/** Passive blood mend per interval while well-fed (200-durability clothes). */
+	public static final int PASSIVE_MEND_AMOUNT = 1;
 	public static final int PASSIVE_BLOOD_COST = 1;
-	/** Scaled for the 1000-durability pool (~iron-tier relative drink burst). */
-	public static final int DRINK_MEND_AMOUNT = 50;
+	/** Drink burst mend pool across worn vampire clothes. */
+	public static final int DRINK_MEND_AMOUNT = 2;
 
 	private VampireClothesRepair() {}
 

@@ -122,6 +122,11 @@ public class StatBoostConfig {
 	/** Longer death-save invuln when the killing blow was from a colossal (e.g. Queen). */
 	public static int colossalDeathSaveInvulnTicks = 60;
 	/**
+	 * Flat Witchery blood removed on a normal death-save (not the TF critical
+	 * snap-to-25%-max path). Clamped 0–1500.
+	 */
+	public static int vampireDeathSaveBloodCost = 425;
+	/**
 	 * After a Vampire Lord damages a mob, suppress that mob's HP increases
 	 * ({@code heal}/{@code setHealth} up) for this many seconds.
 	 */
@@ -272,6 +277,13 @@ public class StatBoostConfig {
 				"Death-save invuln length in ticks (20 = 1s). Default 40 = 2s.");
 		colossalDeathSaveInvulnTicks = config.getInt("colossalDeathSaveInvulnTicks", "colossal", 60, 0, 400,
 				"Death-save invuln ticks vs colossal killers / Queen-style explosions (lords use this). Default 60 = 3s.");
+		vampireDeathSaveBloodCost = config.getInt(
+				"vampireDeathSaveBloodCost",
+				"colossal",
+				425,
+				0,
+				1500,
+				"Flat Witchery blood removed on a normal vampire death-save (0–1500). Default 425. TF critical path still snaps to 25% max.");
 		enableLordEngagementAntiHeal = config.getBoolean(
 				"enableLordEngagementAntiHeal",
 				"colossal",

@@ -29,6 +29,7 @@ public final class MorphHandRender {
 	private static final ModelBiped FP_ARM = new ModelBiped(0.0F);
 
 	private static boolean loggedBatDraw;
+	private static boolean loggedWolfProbe;
 
 	private MorphHandRender() {}
 
@@ -94,6 +95,22 @@ public final class MorphHandRender {
 			}
 		} catch (Throwable ignored) {
 		}
+
+		// #region agent log
+		if (texture == WOLF_HAND && !loggedWolfProbe) {
+			loggedWolfProbe = true;
+			boolean exists = false;
+			String err = "";
+			try {
+				exists = mc.getResourceManager().getResource(texture) != null;
+			} catch (Throwable t) {
+				err = t.getClass().getSimpleName() + ":" + String.valueOf(t.getMessage());
+			}
+			AgentDebugLog.log("G", "MorphHandRender.renderRightArm", "wolf_hand bind probe",
+					"{\"exists\":" + exists + ",\"path\":\"" + texture + "\",\"err\":\""
+							+ err.replace("\\", "\\\\").replace("\"", "\\\"") + "\"}");
+		}
+		// #endregion
 
 		GL11.glPushMatrix();
 		try {

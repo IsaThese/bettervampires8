@@ -27,6 +27,7 @@
       "ItemVampireClothesMixin",
       "legends.DamageHelperWitcheryClothesMixin",
       "legends.DamageHelperColossalMixin",
+      "legends.DamageHelperKnockbackMixin",
       
       "legends.BattlebournBatHordeMixin",
       "legends.BattlebournBloodDrainMixin",
@@ -35,6 +36,8 @@
       "legends.LegendsCommonEventHandlerMixin",
       "legends.LegendsPropertiesMixin",
       "legends.LegendsAbilitiesPacketMixin",
+      "legends.LegendsHelperGetTargetNameMixin",
+      "millenaire.RenderMillVillagerTextureMixin",
       "legends.LegacyHelperMixin",
       "legends.LegacyPowerFormAbilityMixin",
       "legends.LegacyPowerTransvectionMixin",

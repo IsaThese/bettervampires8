@@ -36,6 +36,7 @@ import com.mrsand.StatBoostChanges.util.GeneralUtil;
 import com.mrsand.StatBoostChanges.util.HypnosisDebug;
 import com.mrsand.StatBoostChanges.util.LegendsUtil;
 import com.mrsand.StatBoostChanges.util.LordColossalCombat;
+import com.mrsand.StatBoostChanges.util.LordKnockback;
 import com.mrsand.StatBoostChanges.util.LordWeather;
 import com.mrsand.StatBoostChanges.util.MorphFormDebug;
 import com.mrsand.StatBoostChanges.util.PhysicsUtil;
@@ -160,6 +161,11 @@ public class GeneralEventHandler {
 		// Death-save: clamp HP every tick (OreSpawn can bypass LivingHurt).
 		if (event.phase == Phase.END && !player.worldObj.isRemote) {
 			LordColossalCombat.tickDeathSaveInvuln(player);
+		}
+
+		// Vampire Lord: full knockback resistance attribute while lord.
+		if (event.phase == Phase.END && !player.worldObj.isRemote) {
+			LordKnockback.tickKnockbackResistance(player);
 		}
 
 		if (event.phase == Phase.END && player.worldObj != null && player.worldObj.isRemote) {
@@ -615,14 +621,23 @@ public class GeneralEventHandler {
 			}
 		}
 
-		// Bind teleport spot: empty-hand punch same block 3 times (level 10).
-		// LEFT_CLICK_BLOCK repeats every tick while held â€” only count a new punch when the
+		// Bind teleport spot: empty-hand punch same block 5 times (level 10).
+		// Progress forgotten after 10s without another counted punch.
+		// LEFT_CLICK_BLOCK repeats every tick while held — only count a new punch when the
 		// player releases (gap > 2 ticks) or switches blocks, i.e. a real dig-start.
 		if (event.action == Action.LEFT_CLICK_BLOCK && !player.worldObj.isRemote) {
 			NBTTagCompound nbt = player.getEntityData();
-			if (player.getCurrentEquippedItem() == null && WitcheryUtil.getVampireLevel(player) == 10) {
-				int now = player.ticksExisted;
-				if (now < nbt.getInteger("bvBindCooldownUntil")) {
+			ItemStack equipped = player.getCurrentEquippedItem();
+			int vampLevel = WitcheryUtil.getVampireLevel(player);
+			if (equipped == null && vampLevel == 10) {
+				long worldNow = player.worldObj.getTotalWorldTime();
+				int tickNow = player.ticksExisted;
+				// Drop legacy ticksExisted cooldown (survives relog after ticksExisted resets).
+				if (nbt.hasKey("bvBindCooldownUntil")) {
+					nbt.removeTag("bvBindCooldownUntil");
+				}
+				long coolUntil = nbt.getLong("bvBindCoolWorld");
+				if (coolUntil > 0L && worldNow < coolUntil) {
 					return;
 				}
 
@@ -634,51 +649,59 @@ public class GeneralEventHandler {
 						&& nbt.getInteger("bvDigX") == bx
 						&& nbt.getInteger("bvDigY") == by
 						&& nbt.getInteger("bvDigZ") == bz;
-				// Still holding the same dig â€” event spam, not a new punch
-				boolean continuingHold = sameDigBlock && (now - lastClick) <= 2;
-				nbt.setInteger("bvLastClickTick", now);
+				boolean continuingHold = sameDigBlock && (tickNow - lastClick) <= 2;
+				nbt.setInteger("bvLastClickTick", tickNow);
 				if (continuingHold) {
 					return;
 				}
 
-				// New punch (released then clicked again, or started on a different block)
 				nbt.setBoolean("bvDigActive", true);
 				nbt.setInteger("bvDigX", bx);
 				nbt.setInteger("bvDigY", by);
 				nbt.setInteger("bvDigZ", bz);
 
-				int count;
-				if (nbt.getBoolean("bvBindHas")
+				// 10s without a counted punch → forget progress
+				final int BIND_FORGET_TICKS = 200;
+				final int BIND_HITS = 5;
+				long lastPunchWorld = nbt.getLong("bvBindLastPunchWorld");
+				boolean sameBlock = nbt.getBoolean("bvBindHas")
 						&& nbt.getInteger("bvBindX") == bx
 						&& nbt.getInteger("bvBindY") == by
-						&& nbt.getInteger("bvBindZ") == bz) {
-					count = nbt.getInteger("bvBindCount") + 1;
-				} else {
-					count = 1;
-				}
+						&& nbt.getInteger("bvBindZ") == bz;
+				boolean progressFresh = sameBlock && lastPunchWorld > 0L
+						&& (worldNow - lastPunchWorld) <= BIND_FORGET_TICKS;
+				int count = progressFresh ? (nbt.getInteger("bvBindCount") + 1) : 1;
 				nbt.setBoolean("bvBindHas", true);
 				nbt.setInteger("bvBindX", bx);
 				nbt.setInteger("bvBindY", by);
 				nbt.setInteger("bvBindZ", bz);
 				nbt.setInteger("bvBindCount", count);
+				nbt.setLong("bvBindLastPunchWorld", worldNow);
 
-				if (count >= 3) {
+				if (count >= BIND_HITS) {
 					nbt.setBoolean("bvBindHas", false);
 					nbt.setInteger("bvBindCount", 0);
-					// Keep dig active so continued hold does not start a new 3-count
-					nbt.setInteger("bvBindCooldownUntil", now + 20);
+					nbt.removeTag("bvBindLastPunchWorld");
+					nbt.setLong("bvBindCoolWorld", worldNow + 20L);
 					VExtendedPlayer vPlayer = VExtendedPlayer.get(player);
-					// Next slot lives in entityData (server-only) â€” VExtendedPlayerPacket sync was wiping SECONDSLOT
 					int slot = nbt.getInteger("bvNextTeleportSlot");
 					if (slot != 2) {
 						slot = 1;
 					}
-					vPlayer.setTeleportSpot(slot, MathHelper.floor_double(player.posX), MathHelper.floor_double(player.posY), MathHelper.floor_double(player.posZ), player.dimension);
+					int bindX = MathHelper.floor_double(player.posX);
+					int bindY = MathHelper.floor_double(player.posY);
+					int bindZ = MathHelper.floor_double(player.posZ);
+					vPlayer.setTeleportSpot(slot, bindX, bindY, bindZ, player.dimension);
 					nbt.setInteger("bvNextTeleportSlot", slot == 1 ? 2 : 1);
+					boolean openSky = player.worldObj.canBlockSeeTheSky(bindX, bindY + 1, bindZ);
 					if (slot == 2) {
 						GeneralUtil.sendDebugMessage(player, new ChatComponentText("You bind the second point").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
 					} else {
 						GeneralUtil.sendDebugMessage(player, new ChatComponentText("You bind the first point").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
+					}
+					if (openSky) {
+						player.addChatComponentMessage(new ChatComponentText("This is a risky spot to teleport later")
+								.setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GOLD)));
 					}
 					vPlayer.syncClient();
 				}
@@ -686,6 +709,7 @@ public class GeneralEventHandler {
 				nbt.setBoolean("bvBindHas", false);
 				nbt.setInteger("bvBindCount", 0);
 				nbt.setBoolean("bvDigActive", false);
+				nbt.removeTag("bvBindLastPunchWorld");
 			}
 		}
 	}
@@ -789,6 +813,33 @@ public class GeneralEventHandler {
 		LordColossalCombat.tryApplyColossalBonus(lord, target, event.source);
 	}
 
+	/**
+	 * Before vanilla/player melee {@code attackEntityFrom}: strip target i-frame timers
+	 * so Robo Warrior / boss lockouts cannot void lord multi-hits.
+	 */
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void attackEntityClearIframesForLord(AttackEntityEvent event) {
+		if (event.entityPlayer == null || event.target == null) return;
+		if (event.entityPlayer.worldObj == null || event.entityPlayer.worldObj.isRemote) return;
+		LordColossalCombat.clearBossIframesIfLordAttacker(event.entityPlayer, event.target);
+	}
+
+	/** Snapshot lord motion before hits that may apply raw velocity knockback. */
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void livingAttackSnapshotLordMotion(LivingAttackEvent event) {
+		if (event.entity == null || event.entity.worldObj == null || event.entity.worldObj.isRemote) return;
+		if (!(event.entity instanceof EntityPlayer)) return;
+		LordKnockback.snapshotMotion((EntityPlayer) event.entity);
+	}
+
+	/** Restore lord pre-hit motion after LivingHurt (covers OreSpawn-style motion* launches). */
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public void livingHurtRestoreLordMotion(LivingHurtEvent event) {
+		if (event.entity == null || event.entity.worldObj == null || event.entity.worldObj.isRemote) return;
+		if (!(event.entity instanceof EntityPlayer)) return;
+		LordKnockback.restoreMotion((EntityPlayer) event.entity);
+	}
+
 	/** Nested Vampire Lords cannot be chipped by leftover mob swings. */
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void cancelAttackOnNestingLord(LivingAttackEvent event) {
@@ -839,6 +890,32 @@ public class GeneralEventHandler {
 		if (!(event.entity instanceof EntityPlayer)) return;
 		EntityPlayer player = (EntityPlayer) event.entity;
 		if (!LordColossalCombat.isDeathSaveInvulnerable(player)) return;
+		event.ammount = 0.0F;
+		event.setCanceled(true);
+		player.hurtTime = 0;
+		player.maxHurtTime = 0;
+		player.extinguish();
+	}
+
+	/** Hypnosis Mastery colossal interrupt: short player invuln after successful focus. */
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void cancelDuringHypnosisBossInvuln(LivingAttackEvent event) {
+		if (event.entity == null || event.entity.worldObj == null || event.entity.worldObj.isRemote) return;
+		if (!(event.entity instanceof EntityPlayer)) return;
+		EntityPlayer player = (EntityPlayer) event.entity;
+		if (!HypnosisMasteryLogic.isBossInterruptInvulnerable(player)) return;
+		event.setCanceled(true);
+		player.hurtTime = 0;
+		player.maxHurtTime = 0;
+		player.extinguish();
+	}
+
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void cancelHurtDuringHypnosisBossInvuln(LivingHurtEvent event) {
+		if (event.entity == null || event.entity.worldObj == null || event.entity.worldObj.isRemote) return;
+		if (!(event.entity instanceof EntityPlayer)) return;
+		EntityPlayer player = (EntityPlayer) event.entity;
+		if (!HypnosisMasteryLogic.isBossInterruptInvulnerable(player)) return;
 		event.ammount = 0.0F;
 		event.setCanceled(true);
 		player.hurtTime = 0;

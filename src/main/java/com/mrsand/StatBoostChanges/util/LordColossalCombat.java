@@ -44,6 +44,11 @@ public final class LordColossalCombat {
 	private static final ConcurrentHashMap<UUID, Long> ANTI_HEAL_UNTIL = new ConcurrentHashMap<UUID, Long>();
 	/** Lets intentional BV heals on mobs bypass suppress (rare). */
 	private static final ThreadLocal<Integer> ALLOW_MOB_HEAL = new ThreadLocal<Integer>();
+	/**
+	 * Lord pulsing-ability pace: {@code lordUUID|targetUUID} → world-time when
+	 * the next pulse from that lord into that target is allowed.
+	 */
+	private static final ConcurrentHashMap<String, Long> PULSE_HIT_UNTIL = new ConcurrentHashMap<String, Long>();
 	private static Field vampireBatShooterField;
 	private static int nullWarnThrottle;
 
@@ -226,7 +231,7 @@ public final class LordColossalCombat {
 
 		lord.getEntityData().setBoolean(TAG_BONUS_GUARD, true);
 		try {
-			clearBossIframes(target);
+			clearBossIframesForFollowUpHit(target);
 			DamageSource bypass = DamageSource.causePlayerDamage(lord).setDamageBypassesArmor().setMagicDamage();
 			target.attackEntityFrom(bypass, bonus);
 		} finally {
@@ -424,15 +429,30 @@ public final class LordColossalCombat {
 	}
 
 	/**
-	 * Clear vanilla hurt-resist and common mod boss i-frame fields (e.g. OreSpawn
-	 * {@code hurt_timer}) so a follow-up armor-bypass hit is not eaten.
+	 * Clear OreSpawn / Robo Warrior lockout timers only. Does <em>not</em> zero
+	 * vanilla {@code hurtResistantTime}.
 	 */
 	public static void clearBossIframes(EntityLivingBase target) {
 		if (target == null) return;
+		zeroIntFieldOnHierarchy(target, "hurt_timer");
+		zeroIntFieldOnHierarchy(target, "was_attacked_ticker");
+	}
+
+	/**
+	 * Same as {@link #clearBossIframes} plus vanilla HRT clear — allowed pulsing
+	 * pulse or empty-hand colossal follow-up.
+	 */
+	public static void clearBossIframesForFollowUpHit(EntityLivingBase target) {
+		if (target == null) return;
+		clearBossIframes(target);
 		target.hurtResistantTime = 0;
+	}
+
+	/** Reflectively zero a declared {@code int} field walking toward {@link EntityLivingBase}. */
+	private static void zeroIntFieldOnHierarchy(EntityLivingBase target, String fieldName) {
 		for (Class<?> c = target.getClass(); c != null && c != EntityLivingBase.class; c = c.getSuperclass()) {
 			try {
-				Field f = c.getDeclaredField("hurt_timer");
+				Field f = c.getDeclaredField(fieldName);
 				f.setAccessible(true);
 				if (f.getType() == int.class) {
 					f.setInt(target, 0);
@@ -441,6 +461,161 @@ public final class LordColossalCombat {
 			} catch (Throwable ignored) {
 			}
 		}
+	}
+
+	/**
+	 * True when this DamageHelper hit is a lord pulsing vampire ability
+	 * (Bite / Drain / Wrath / bats) that needs BV per-target pacing.
+	 */
+	public static boolean isLordPulsingVampireAbility(EntityPlayer lord, Entity attacker, DamageSource source) {
+		if (lord == null || !DaywalkerControl.isVampireLord(lord)) return false;
+		if (LegendsAbilityBridge.isPulsingVampireAbilityProp(lord)) return true;
+		if (isLegendsBatDamageEntity(attacker)) return true;
+		if (source != null) {
+			if (isLegendsBatDamageEntity(source.getEntity())) return true;
+			if (isLegendsBatDamageEntity(source.getSourceOfDamage())) return true;
+		}
+		return false;
+	}
+
+	private static boolean isLegendsBatDamageEntity(Entity entity) {
+		if (entity == null || !Loader.isModLoaded("legends")) return false;
+		String n = entity.getClass().getName();
+		if (n == null || !n.startsWith("com.tihyo.legends.")) return false;
+		return n.contains("EntityVampireBat") || n.contains("EntityBatAttack")
+				|| n.contains("EntityBlindingBat") || n.contains("EntityBatSlam");
+	}
+
+	private static String pulseHitKey(EntityPlayer lord, EntityLivingBase target) {
+		return lord.getUniqueID().toString() + "|" + target.getUniqueID().toString();
+	}
+
+	/** Vanilla effective i-frame length after a landed hit (~ half of maxHurtResistantTime). */
+	public static int pulseCooldownTicks(EntityLivingBase target) {
+		int max = target != null ? target.maxHurtResistantTime : 20;
+		if (max < 2) max = 20;
+		return Math.max(1, max / 2);
+	}
+
+	public static boolean isPulseCooldownActive(EntityPlayer lord, EntityLivingBase target) {
+		if (lord == null || target == null || target.worldObj == null) return false;
+		Long until = PULSE_HIT_UNTIL.get(pulseHitKey(lord, target));
+		if (until == null) return false;
+		long now = target.worldObj.getTotalWorldTime();
+		if (now >= until.longValue()) {
+			PULSE_HIT_UNTIL.remove(pulseHitKey(lord, target));
+			return false;
+		}
+		return true;
+	}
+
+	public static void armPulseCooldown(EntityPlayer lord, EntityLivingBase target) {
+		if (lord == null || target == null || target.worldObj == null) return;
+		if (target.worldObj.isRemote) return;
+		long until = target.worldObj.getTotalWorldTime() + pulseCooldownTicks(target);
+		PULSE_HIT_UNTIL.put(pulseHitKey(lord, target), Long.valueOf(until));
+	}
+
+	/**
+	 * {@code DamageHelper.attack} HEAD: skip this pulse when the lord→target
+	 * BV cooldown is still armed for a pulsing vampire ability.
+	 */
+	public static boolean shouldCancelLordPulsingAbilityHit(Entity victim, Entity attacker, DamageSource source) {
+		if (!(victim instanceof EntityLivingBase)) return false;
+		EntityLivingBase living = (EntityLivingBase) victim;
+		if (living.worldObj == null || living.worldObj.isRemote) return false;
+		EntityPlayer lord = resolveLordQuiet(source, attacker);
+		if (!isLordPulsingVampireAbility(lord, attacker, source)) return false;
+		boolean active = isPulseCooldownActive(lord, living);
+		// #region agent log
+		if (active) {
+			debugPulseLog("H1", "cancel", living, lord, source, -1.0F);
+		}
+		// #endregion
+		return active;
+	}
+
+	/**
+	 * {@code DamageHelper.attack} HEAD after cancel check: lord pulsing abilities
+	 * clear boss lockouts + vanilla HRT and arm BV cooldown; other lord ability
+	 * hits clear boss lockouts only.
+	 */
+	public static void prepareLordDamageHelperHit(Entity victim, Entity attacker, DamageSource source) {
+		if (!(victim instanceof EntityLivingBase)) return;
+		EntityLivingBase living = (EntityLivingBase) victim;
+		if (living.worldObj == null || living.worldObj.isRemote) return;
+		EntityPlayer lord = resolveLordQuiet(source, attacker);
+		if (lord == null || !DaywalkerControl.isVampireLord(lord)) return;
+		if (isLordPulsingVampireAbility(lord, attacker, source)) {
+			int cd = pulseCooldownTicks(living);
+			int hrtBefore = living.hurtResistantTime;
+			clearBossIframesForFollowUpHit(living);
+			armPulseCooldown(lord, living);
+			// #region agent log
+			debugPulseLog("H2", "allow", living, lord, source, (float) cd);
+			debugPulseExtra(living, hrtBefore, cd);
+			// #endregion
+		} else {
+			clearBossIframes(living);
+		}
+	}
+
+	// #region agent log
+	private static int pulseCancelLogThrottle;
+	private static void debugPulseLog(String hypothesisId, String action, EntityLivingBase living,
+			EntityPlayer lord, DamageSource source, float cdOrNeg) {
+		try {
+			String t = living.getClass().getSimpleName();
+			if ("EntityVampireBat".equals(t)) return;
+			if ("cancel".equals(action)) {
+				if ((++pulseCancelLogThrottle) % 8 != 1) return;
+			}
+			String dtype = source != null ? String.valueOf(source.damageType) : "null";
+			java.io.FileWriter fw = new java.io.FileWriter(
+					"c:\\Users\\isaac\\IdeaProjects\\bettervampires8\\.cursor\\debug-9ecb1a.log", true);
+			fw.write("{\"sessionId\":\"9ecb1a\",\"runId\":\"hrt-pace\",\"hypothesisId\":\"" + hypothesisId + "\","
+					+ "\"location\":\"LordColossalCombat.pulseGate\",\"message\":\"" + action + "\",\"data\":{"
+					+ "\"target\":\"" + t + "\","
+					+ "\"maxHp\":" + living.getMaxHealth() + ","
+					+ "\"hp\":" + living.getHealth() + ","
+					+ "\"hrt\":" + living.hurtResistantTime + ","
+					+ "\"maxHrt\":" + living.maxHurtResistantTime + ","
+					+ "\"cdTicks\":" + cdOrNeg + ","
+					+ "\"dmgType\":\"" + dtype.replace("\"", "'") + "\""
+					+ "},\"timestamp\":" + System.currentTimeMillis() + "}\n");
+			fw.close();
+		} catch (Throwable ignored) {
+		}
+	}
+
+	private static void debugPulseExtra(EntityLivingBase living, int hrtBefore, int cd) {
+		try {
+			String t = living.getClass().getSimpleName();
+			if ("EntityVampireBat".equals(t)) return;
+			java.io.FileWriter fw = new java.io.FileWriter(
+					"c:\\Users\\isaac\\IdeaProjects\\bettervampires8\\.cursor\\debug-9ecb1a.log", true);
+			fw.write("{\"sessionId\":\"9ecb1a\",\"runId\":\"hrt-pace\",\"hypothesisId\":\"H5\","
+					+ "\"location\":\"LordColossalCombat.preparePulse\",\"message\":\"hrt cleared for allow\",\"data\":{"
+					+ "\"target\":\"" + t + "\","
+					+ "\"hrtBefore\":" + hrtBefore + ","
+					+ "\"hrtAfter\":" + living.hurtResistantTime + ","
+					+ "\"cdTicks\":" + cd + ","
+					+ "\"vanillaBlockWouldBe\":" + (hrtBefore > living.maxHurtResistantTime / 2)
+					+ "},\"timestamp\":" + System.currentTimeMillis() + "}\n");
+			fw.close();
+		} catch (Throwable ignored) {
+		}
+	}
+	// #endregion
+
+	/**
+	 * Melee {@code AttackEntityEvent}: strip boss lockouts only; leave vanilla HRT.
+	 */
+	public static void clearBossIframesIfLordAttacker(Entity attacker, Entity victim) {
+		if (!(attacker instanceof EntityPlayer)) return;
+		if (!(victim instanceof EntityLivingBase)) return;
+		if (!DaywalkerControl.isVampireLord((EntityPlayer) attacker)) return;
+		clearBossIframes((EntityLivingBase) victim);
 	}
 
 	/**

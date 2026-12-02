@@ -66,6 +66,10 @@ public class LegacyPowerBvHypnosisMastery extends LegacyPower {
 		if (player == null) return;
 		int key = getAssignedKey(player);
 		if (key <= 0) return;
+		// After colossal interrupt pop, Mastery stays on CD (~20s).
+		if (LegacyHelper.getCooldown(player, key) != LegacyHelper.getCooldownMax(player, key)) {
+			return;
+		}
 
 		if (!canHypnotizeInCurrentForm(player)) {
 			if (LegendsHelper.getTicks(player) % 10 == 0) {
@@ -88,6 +92,11 @@ public class LegacyPowerBvHypnosisMastery extends LegacyPower {
 		if (player == null) return;
 		int key = getAssignedKey(player);
 		if (key <= 0) return;
+		if (LegacyHelper.getCooldown(player, key) != LegacyHelper.getCooldownMax(player, key)) {
+			HypnosisMasteryLogic.clearAimingPose(player);
+			LegacyHelper.setDuration(player, key, 0);
+			return;
+		}
 		// L8 calls execute every LivingUpdate; only channel while hold duration is active.
 		if (!LegacyHelper.useAbility(player, key)) {
 			HypnosisMasteryLogic.clearAimingPose(player);
@@ -133,7 +142,8 @@ public class LegacyPowerBvHypnosisMastery extends LegacyPower {
 		return "Hold to hypnotize (humanoid or True Form). "
 				+ "Drag the target toward the block behind them along your gaze. "
 				+ "Use item (right-click) toggles stun/enslavement focus; after ~6s of focus, enthrall / tame / paralyse them "
-				+ "(blood cost; one success message). The purple bar does not drain.";
+				+ "(blood cost; one success message). Colossal bosses resist thrall — brief focus clears their target "
+				+ "and grants ~5s invulnerability (wolf growl), then ~20s cooldown. The purple bar does not drain.";
 	}
 
 	@Override

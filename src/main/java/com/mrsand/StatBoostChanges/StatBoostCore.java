@@ -54,6 +54,8 @@ public class StatBoostCore implements IEarlyMixinLoader, IFMLLoadingPlugin {
 		mixins.add("EntityPlayerMPMixin");
 		mixins.add("EntityPlayerMixin");
 		mixins.add("EntityLivingBaseSetHealthGuardMixin");
+		mixins.add("EntityLivingBaseHealHurtCamMixin");
+		mixins.add("EntityLivingBaseKnockbackMixin");
 		mixins.add("BlockIsBedCoffinMixin");
 		mixins.add("FoodStatsMixin");
 		mixins.add("ItemArmorVampireClothesRepairMixin");
@@ -71,6 +73,9 @@ public class StatBoostCore implements IEarlyMixinLoader, IFMLLoadingPlugin {
 		// GTNH IEarlyMixinLoader only applies mixins returned here — JSON "client" arrays are unused.
 		if (FMLLaunchHandler.side() == Side.CLIENT) {
 			mixins.add("MinecraftGameOverMixin");
+			mixins.add("EntityPlayerSPHealthHurtCamMixin");
+			// Guard TextureManager against null ResourceLocation (NEI/Millenaire spawner icons).
+			mixins.add("TextureManagerNullLocMixin");
 			// Fallback if a plain RenderPlayer is used for FP arm.
 			mixins.add("RenderPlayerMorphHandMixin");
 			// RenderPlayerHand morph FP arm is a late mixin (Legends class; early hook never applied).

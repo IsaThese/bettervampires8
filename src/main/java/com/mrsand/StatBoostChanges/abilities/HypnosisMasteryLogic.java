@@ -9,13 +9,16 @@ import com.emoniph.witchery.entity.EntityVillageGuard;
 import com.emoniph.witchery.entity.EntityWitchHunter;
 import com.emoniph.witchery.util.SoundEffect;
 import com.emoniph.witchery.util.TimeUtil;
+import com.mrsand.StatBoostChanges.StatBoostConfig;
 import com.mrsand.StatBoostChanges.abilities.powers.BvVampirePowers;
 import com.mrsand.StatBoostChanges.common.management.PlayerKeys;
 import com.mrsand.StatBoostChanges.common.management.VExtendedPlayer;
 import com.mrsand.StatBoostChanges.util.GeneralUtil;
 import com.mrsand.StatBoostChanges.util.HypnosisDebug;
 import com.mrsand.StatBoostChanges.util.HypnosisRayTrace;
+import com.mrsand.StatBoostChanges.util.LordColossalCombat;
 import com.mrsand.StatBoostChanges.util.VampireEyesDebug;
+import com.mrsand.StatBoostChanges.util.VampiricDrainHits;
 import com.mrsand.StatBoostChanges.util.WitcheryUtil;
 import com.tihyo.legends.abilities.LegendsAbilities;
 import com.tihyo.legends.entities.mobs.EntityPunchingBag;
@@ -51,6 +54,7 @@ import net.minecraft.util.Vec3;
  *   <li>Default — free terrain/ledge drag; look down (hand gesture) = bite magnet standoff.</li>
  *   <li>Use item (right-click) toggles enslavement — stun in place and build a one-session bind (~6s).</li>
  *   <li>Use item again into enslavement on a bind you own — same ~6s session releases thrall/tame/paralyse.</li>
+ *   <li>Colossal bosses: no thrall/drag; soft AI lock, then ~1.5s focus → 5s player invuln + wolf growl + 20s CD.</li>
  * </ul>
  * Purple bar does not drain while channeling.
  */
@@ -62,6 +66,13 @@ public final class HypnosisMasteryLogic {
 	private static final int TAME_THRESHOLD = 24;
 	private static final int THRALL_THRESHOLD = 24;
 	private static final int SESSION_GAP_TICKS = 10;
+	/** Colossal focus charge before invuln pop (~1.5s). */
+	private static final int BOSS_CHARGE_TICKS = 30;
+	/** Player invuln after successful colossal interrupt (~5s). */
+	private static final int BOSS_INVULN_TICKS = 100;
+	/** Mastery cooldown after colossal pop (~20s). */
+	private static final int BOSS_COOLDOWN_TICKS = 400;
+	private static final String NBT_BOSS_INVULN_UNTIL = "bvHypnoBossInvulnUntil";
 	/** Debounce use-item toggles (RIGHT_CLICK_BLOCK repeats while held). */
 	private static final int USE_TOGGLE_DEBOUNCE = 10;
 	private static final int THRALL_DURATION_SECS = 240;
@@ -148,6 +159,8 @@ public final class HypnosisMasteryLogic {
 		boolean enslavementMode;
 		/** Debounce use-item presses while channeling. */
 		int lastUseToggleTick;
+		/** Continuous colossal-lock ticks toward {@link #BOSS_CHARGE_TICKS}. */
+		int bossChargeTicks;
 	}
 
 	/**
@@ -352,6 +365,24 @@ public final class HypnosisMasteryLogic {
 			((EntityCreeper) target).setCreeperState(-1);
 		}
 
+		boolean colossal = LordColossalCombat.isColossal(target);
+		if (colossal) {
+			applyStun(target);
+			tickColossalBossInterrupt(player, session, now);
+			if (HypnosisDebug.enabled() && now % 10 == 0) {
+				HypnosisDebug.logMastery(player,
+						String.format("bossInterrupt %s charge=%d motion=%.3f,%.3f,%.3f",
+								target.getCommandSenderName(),
+								session != null ? session.bossChargeTicks : 0,
+								target.motionX, target.motionY, target.motionZ));
+			}
+			return;
+		}
+
+		if (session != null) {
+			session.bossChargeTicks = 0;
+		}
+
 		if (enslavement) {
 			// Enslavement focus: stun in place (no pull) and build bind.
 			applyStun(target);
@@ -373,6 +404,48 @@ public final class HypnosisMasteryLogic {
 		}
 	}
 
+	/**
+	 * Colossal: charge focus while soft-locked, then grant player invuln + growl + Mastery CD.
+	 * Never thralls or drags the boss.
+	 */
+	private static void tickColossalBossInterrupt(EntityPlayer player, Session session, int now) {
+		if (player == null || session == null || player.worldObj == null) return;
+		if (isBossInterruptInvulnerable(player)) {
+			session.bossChargeTicks = 0;
+			return;
+		}
+		session.bossChargeTicks++;
+		if (session.bossChargeTicks < BOSS_CHARGE_TICKS) {
+			return;
+		}
+		session.bossChargeTicks = 0;
+		grantBossInterruptInvuln(player);
+		player.worldObj.playSoundAtEntity(player, "mob.wolf.growl", 1.0F, 1.0F);
+		int key = BvVampirePowers.hypnosisMastery.getAssignedKey(player);
+		if (key > 0) {
+			LegacyHelper.setCooldown(player, key, BOSS_COOLDOWN_TICKS);
+			LegacyHelper.setDuration(player, key, 0);
+		}
+		clearAimingPose(player);
+		endSession(player, session, player.worldObj);
+	}
+
+	/** True while colossal Mastery interrupt invuln window is active. */
+	public static boolean isBossInterruptInvulnerable(EntityPlayer player) {
+		if (player == null || player.worldObj == null) return false;
+		long until = player.getEntityData().getLong(NBT_BOSS_INVULN_UNTIL);
+		return until > 0L && player.worldObj.getTotalWorldTime() < until;
+	}
+
+	private static void grantBossInterruptInvuln(EntityPlayer player) {
+		if (player == null || player.worldObj == null) return;
+		long until = player.worldObj.getTotalWorldTime() + BOSS_INVULN_TICKS;
+		player.getEntityData().setLong(NBT_BOSS_INVULN_UNTIL, until);
+		player.hurtTime = 0;
+		player.maxHurtTime = 0;
+		player.extinguish();
+	}
+
 	/** Expire abandoned hold sessions so attempt progress does not carry across releases. */
 	public static void tickSessionExpiry(EntityPlayer player) {
 		if (player == null || player.worldObj.isRemote) return;
@@ -385,27 +458,38 @@ public final class HypnosisMasteryLogic {
 	}
 
 	/**
-	 * Client: keep CURRENT_TARGET_ID sticky while channeling; acquire via Legends
-	 * getTarget (stock pin sync) when unset, with skip-ray as plant fallback.
-	 * Does not swap mid-hold when looking at another entity.
+	 * Client: keep CURRENT_TARGET_ID sticky while channeling; acquire via wide
+	 * Drain-style crosshair when unset. Does not swap mid-hold when looking elsewhere.
 	 */
 	public static void refreshClientTarget(EntityPlayer player) {
 		if (player == null || !player.worldObj.isRemote) return;
 		EntityLivingBase locked = resolvePinnedTarget(player);
 		if (locked == null) {
-			// Stock Legends getTarget updates+syncs CURRENT_TARGET_ID on client.
-			EntityLivingBase crosshair = LegendsHelper.getTarget(player, PSYCHIC_RANGE);
-			if (crosshair == null) {
-				crosshair = HypnosisRayTrace.getLivingFromCrosshairs(player, 1.0F, PSYCHIC_RANGE);
-				if (crosshair != null && canControlTarget(crosshair)
-						&& !(crosshair instanceof EntityPlayer
-								&& ((EntityPlayer) crosshair).capabilities.isCreativeMode)) {
-					// Skip-ray plant fallback — use notifying set so server can acquire.
-					LegendsProperties.CURRENT_TARGET_ID.set(player, Integer.valueOf(crosshair.getEntityId()));
-				}
+			EntityLivingBase crosshair = acquireWideTarget(player);
+			if (crosshair != null && canControlTarget(crosshair)
+					&& !(crosshair instanceof EntityPlayer
+							&& ((EntityPlayer) crosshair).capabilities.isCreativeMode)) {
+				LegendsProperties.CURRENT_TARGET_ID.set(player, Integer.valueOf(crosshair.getEntityId()));
 			}
 		}
 		refreshAimingPose(player);
+	}
+
+	/** Drain-style wide look acquire (Queen-friendly); plant skip-ray as fallback. */
+	private static EntityLivingBase acquireWideTarget(EntityPlayer player) {
+		if (player == null || player.worldObj == null) return null;
+		EntityLivingBase wide = VampiricDrainHits.findWideCrosshair(player, PSYCHIC_RANGE,
+				StatBoostConfig.vampiricDrainWideness);
+		if (wide != null) return wide;
+		return HypnosisRayTrace.getLivingFromCrosshairs(player, 1.0F, PSYCHIC_RANGE);
+	}
+
+	/** In psychic range if AABB or center distance fits (giant boss centers sit far away). */
+	private static boolean inPsychicReach(EntityPlayer player, EntityLivingBase target) {
+		if (player == null || target == null) return false;
+		double aabb = VampiricDrainHits.distanceToAabb(player, target);
+		double center = player.getDistanceToEntity(target);
+		return Math.min(aabb, center) <= PSYCHIC_RANGE;
 	}
 
 	/**
@@ -1101,28 +1185,27 @@ public final class HypnosisMasteryLogic {
 			return locked;
 		}
 
-		// Lock cleared / invalid — acquire via stock Legends pin/crosshair (server reads
-		// CURRENT_TARGET_ID synced from client). Skip-ray is plant fallback only.
+		// Lock cleared / invalid — acquire via wide crosshair / client-synced pin.
 		if (session.targetId > 0) {
 			clearLockedTarget(player, session);
 		}
 
-		EntityLivingBase legends = LegendsHelper.getTarget(player, PSYCHIC_RANGE);
-		EntityLivingBase acquire = legends != null ? legends
-				: HypnosisRayTrace.getLivingFromCrosshairs(player, 1.0F, PSYCHIC_RANGE);
+		EntityLivingBase pinned = resolvePinnedTarget(player);
+		EntityLivingBase acquire = pinned != null ? pinned : acquireWideTarget(player);
 		if (acquire == null || !canControlTarget(acquire)) {
 			return null;
 		}
 		if (acquire instanceof EntityPlayer && ((EntityPlayer) acquire).capabilities.isCreativeMode) {
 			return null;
 		}
-		// First lock still requires touch range; stickiness ignores brief LoS gaps after.
-		if (!PlayerHelper.canBeTouched(player, acquire)) {
+		// First lock: AABB-aware psychic reach (Queen volume counts).
+		if (!inPsychicReach(player, acquire)) {
 			return null;
 		}
 
 		session.targetId = acquire.getEntityId();
 		session.boundThisSession = false;
+		session.bossChargeTicks = 0;
 		session.lastChannelTick = now;
 		WitcheryUtil.resetHypnosisAttempts(acquire);
 		return acquire;
@@ -1134,7 +1217,7 @@ public final class HypnosisMasteryLogic {
 		if (!(entity instanceof EntityLivingBase)) return null;
 		EntityLivingBase living = (EntityLivingBase) entity;
 		if (!living.isEntityAlive()) return null;
-		if (player.getDistanceToEntity(living) > PSYCHIC_RANGE) return null;
+		if (!inPsychicReach(player, living)) return null;
 		if (!canControlTarget(living)) return null;
 		return living;
 	}
@@ -1171,7 +1254,7 @@ public final class HypnosisMasteryLogic {
 		if (!(entity instanceof EntityLivingBase)) return null;
 		EntityLivingBase living = (EntityLivingBase) entity;
 		if (!living.isEntityAlive()) return null;
-		if (player.getDistanceToEntity(living) > PSYCHIC_RANGE) return null;
+		if (!inPsychicReach(player, living)) return null;
 		if (!canControlTarget(living)) return null;
 		return living;
 	}
@@ -1199,12 +1282,13 @@ public final class HypnosisMasteryLogic {
 		clearCurrentTargetId(player);
 	}
 
-	/** Inlined Legends 5.4 {@code LegendsHelper.canLiftTarget} eligibility. */
+	/** Inlined Legends 5.4 {@code LegendsHelper.canLiftTarget} eligibility; colossal skips height gate. */
 	private static boolean canControlTarget(EntityLivingBase target) {
-		return target != null
-				&& !(target instanceof IKaiju)
-				&& !(target instanceof EntityPunchingBag)
-				&& !(target instanceof EntityStand)
-				&& target.height < 20.0F;
+		if (target == null) return false;
+		if (target instanceof IKaiju) return false;
+		if (target instanceof EntityPunchingBag) return false;
+		if (target instanceof EntityStand) return false;
+		if (LordColossalCombat.isColossal(target)) return true;
+		return target.height < 20.0F;
 	}
 }

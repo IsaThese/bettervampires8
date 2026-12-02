@@ -4,6 +4,7 @@ import com.mrsand.StatBoostChanges.StatBoostConfig;
 import com.mrsand.StatBoostChanges.abilities.VampireSunRules;
 import com.mrsand.StatBoostChanges.abilities.powers.LegacyPowerBvDraculaTeleport;
 import com.mrsand.StatBoostChanges.util.LegendsUtil;
+import com.mrsand.StatBoostChanges.util.VampireCriticalState;
 
 import cpw.mods.fml.common.Loader;
 import de.teamlapen.vampirism.entity.player.VampirePlayer;
@@ -13,6 +14,9 @@ import de.teamlapen.vampirism.util.Logger;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.ChatStyle;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MovingObjectPosition;
 
 public class TeleportSkill extends DefaultSkill {
@@ -49,6 +53,13 @@ public class TeleportSkill extends DefaultSkill {
 
 	@Override
 	public boolean onActivated(VampirePlayer vampire, EntityPlayer player) {
+		if (VampireCriticalState.blocksCastlevaniaTeleport(player)) {
+			if (!player.worldObj.isRemote) {
+				player.addChatMessage(new ChatComponentText("Too weak to teleport.")
+						.setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
+			}
+			return false;
+		}
 		if (StatBoostConfig.useCastlevaniaDraculaTeleport
 				&& Loader.isModLoaded("legends")
 				&& !player.worldObj.isRemote) {

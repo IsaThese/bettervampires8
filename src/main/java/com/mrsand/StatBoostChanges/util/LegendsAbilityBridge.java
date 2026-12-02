@@ -71,6 +71,24 @@ public final class LegendsAbilityBridge {
 		return getIntProp(entity, LegendsProperties.VAMPIRES_WRATH) > 0;
 	}
 
+	public static boolean isBatSwarming(EntityLivingBase entity) {
+		return getIntProp(entity, LegendsProperties.BAT_SWARMING) > 0;
+	}
+
+	public static boolean isBatAttack(EntityLivingBase entity) {
+		return getIntProp(entity, LegendsProperties.BAT_ATTACK) > 0;
+	}
+
+	public static boolean isBatHorde(EntityLivingBase entity) {
+		return getIntProp(entity, LegendsProperties.BAT_HORDE) > 0;
+	}
+
+	/** Bite / Drain / Wrath / bat swarm-attack-horde channel active. */
+	public static boolean isPulsingVampireAbilityProp(EntityLivingBase entity) {
+		return isVampireBite(entity) || isBloodDrain(entity) || isVampiresWrath(entity)
+				|| isBatSwarming(entity) || isBatAttack(entity) || isBatHorde(entity);
+	}
+
 	public static boolean isFury(EntityLivingBase entity) {
 		return getIntProp(entity, LegendsProperties.FURY) > 0;
 	}
