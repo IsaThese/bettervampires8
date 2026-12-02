@@ -1,0 +1,19 @@
+---
+description: Before every push, strip agent debug and delete local tmp dumps so Cursor Source Control stays clean
+alwaysApply: true
+---
+
+# Clean Cursor Before Push
+
+Whenever committing or pushing (and after finishing debug/instrumentation work):
+
+1. **Strip agent instrumentation from source** before the commit:
+   - `#region agent log` / `#endregion` blocks
+   - `AgentDebugLog`, NDJSON / HTTP ingest helpers, hypothesis-only mixins
+   - Temporary debug-only mixin registrations
+2. **Delete local Cursor clutter from the workspace** (do not commit these):
+   - Root `tmp_*`, `tmp_*/`, `*.javap.txt`, accidental root `com/` class dumps
+   - `.cursor/tmp_*`, `.cursor/debug-*.log`, `.cursor/analyze_*` scratch files
+   - Keep `.cursor/rules/` intact
+3. **Verify** with `git status` (clean aside from intentional commit) and that Cursor Source Control is not flooded with leftover files.
+4. Never leave debug instrumentation in a pushed commit “to clean later.”

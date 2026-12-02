@@ -1,0 +1,13 @@
+---
+description: Always rebuild and install the mod jar into the Crazy Craft MultiMC instance after code changes
+alwaysApply: true
+---
+
+# Deploy to MultiMC
+
+After any code change intended for in-game testing:
+
+1. Always run `gradlew.bat build` (never just `jar`) so ForgeGradle **reobfuscates**. A plain `jar` leaves MCP names and crashes MultiMC with `NoSuchMethodError` (e.g. `DamageSource.setDamageBypassesArmor`). Do not run `clean` unless you also re-run setup afterward.
+2. Copy `build/libs/betterVampires-1.0.jar` (the non-`-dev` jar) over:
+   `C:\Users\isaac\Downloads\Gaming\Minecraft\MultiMC\instances\Isaac's Crazy Craft\.minecraft\mods\betterVampires-1.0.jar`
+3. Tell the user the instance needs a full Minecraft restart to load the new jar.

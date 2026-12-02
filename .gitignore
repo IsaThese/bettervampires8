@@ -154,8 +154,10 @@ eclipse
 !.vscode/settings.json
 bin/
 
-# Cursor
-.cursor/
+# Cursor (keep shared agent rules tracked; ignore local scratch)
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
 
 # Scratch javap/decompile/research dumps from dependency jars (local only)
 .tmp_*/
