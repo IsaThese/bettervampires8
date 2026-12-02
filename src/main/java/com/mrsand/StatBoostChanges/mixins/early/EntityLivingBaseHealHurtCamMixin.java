@@ -28,23 +28,6 @@ public abstract class EntityLivingBaseHealHurtCamMixin {
 			vamp = GeneralUtil.isVampire(player);
 		} catch (Throwable ignored) {
 		}
-		// #region agent log
-		try {
-			java.io.FileWriter fw = new java.io.FileWriter(
-					"c:\\Users\\isaac\\IdeaProjects\\bettervampires8\\.cursor\\debug-9ecb1a.log", true);
-			fw.write("{\"sessionId\":\"9ecb1a\",\"runId\":\"hurt-cam\",\"hypothesisId\":\"H3\","
-					+ "\"location\":\"EntityLivingBase.heal:RETURN\",\"message\":\"server/client heal\","
-					+ "\"data\":{"
-					+ "\"amount\":" + amount + ","
-					+ "\"hp\":" + self.getHealth() + ","
-					+ "\"hurtTime\":" + self.hurtTime + ","
-					+ "\"remote\":" + self.worldObj.isRemote + ","
-					+ "\"vamp\":" + vamp
-					+ "},\"timestamp\":" + System.currentTimeMillis() + "}\n");
-			fw.close();
-		} catch (Throwable ignored) {
-		}
-		// #endregion
 		if (!vamp) return;
 		self.hurtTime = 0;
 		self.maxHurtTime = 0;

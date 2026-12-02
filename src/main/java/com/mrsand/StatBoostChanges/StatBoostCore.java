@@ -73,7 +73,6 @@ public class StatBoostCore implements IEarlyMixinLoader, IFMLLoadingPlugin {
 		// GTNH IEarlyMixinLoader only applies mixins returned here — JSON "client" arrays are unused.
 		if (FMLLaunchHandler.side() == Side.CLIENT) {
 			mixins.add("MinecraftGameOverMixin");
-			mixins.add("EntityPlayerSPHealthHurtCamMixin");
 			// Guard TextureManager against null ResourceLocation (NEI/Millenaire spawner icons).
 			mixins.add("TextureManagerNullLocMixin");
 			// Fallback if a plain RenderPlayer is used for FP arm.

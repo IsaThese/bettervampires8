@@ -41,33 +41,7 @@ public abstract class DamageHelperColossalMixin {
 			DamageSource source) {
 		float scaled = LordColossalCombat.scaleAbilityDamageForTrueForm(victim, attacker, source, damage);
 		// Fold %maxHP into this hit so OreSpawn hurt_timer cannot eat a follow-up.
-		float out = LordColossalCombat.addColossalBonusToAbilityDamage(victim, attacker, source, scaled);
-		// #region agent log
-		if (victim instanceof EntityLivingBase && attacker instanceof net.minecraft.entity.player.EntityPlayer
-				&& LordColossalCombat.isLordPulsingVampireAbility(
-						(net.minecraft.entity.player.EntityPlayer) attacker, attacker, source)) {
-			EntityLivingBase living = (EntityLivingBase) victim;
-			String t = living.getClass().getSimpleName();
-			if (!"EntityVampireBat".equals(t)) {
-				try {
-					java.io.FileWriter fw = new java.io.FileWriter(
-							"c:\\Users\\isaac\\IdeaProjects\\bettervampires8\\.cursor\\debug-9ecb1a.log", true);
-					fw.write("{\"sessionId\":\"9ecb1a\",\"runId\":\"hrt-pace\",\"hypothesisId\":\"H3\","
-							+ "\"location\":\"DamageHelperColossalMixin.attack\",\"message\":\"pulse dmg\",\"data\":{"
-							+ "\"target\":\"" + t + "\","
-							+ "\"dmgIn\":" + damage + ","
-							+ "\"dmgScaled\":" + scaled + ","
-							+ "\"dmgOut\":" + out + ","
-							+ "\"hp\":" + living.getHealth() + ","
-							+ "\"maxHp\":" + living.getMaxHealth()
-							+ "},\"timestamp\":" + System.currentTimeMillis() + "}\n");
-					fw.close();
-				} catch (Throwable ignored) {
-				}
-			}
-		}
-		// #endregion
-		return out;
+		return LordColossalCombat.addColossalBonusToAbilityDamage(victim, attacker, source, scaled);
 	}
 
 	@Inject(method = "attack", at = @At("RETURN"))

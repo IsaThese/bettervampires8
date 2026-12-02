@@ -37,19 +37,6 @@ public abstract class EntityLivingBaseSetHealthGuardMixin {
 				}
 				if (vamp) {
 					PacketClearDeathScreen.armSuppressClient(25);
-					// #region agent log
-					try {
-						java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter(
-								"c:/Users/isaac/IdeaProjects/bettervampires8/.cursor/debug-9ecb1a.log", true));
-						pw.println("{\"sessionId\":\"9ecb1a\",\"runId\":\"post-fix\",\"hypothesisId\":\"H1\","
-								+ "\"location\":\"EntityLivingBaseSetHealthGuardMixin\",\"message\":\"client_arm_suppress\","
-								+ "\"timestamp\":" + System.currentTimeMillis()
-								+ ",\"data\":{\"newHp\":" + health + ",\"curHp\":" + player.getHealth()
-								+ ",\"suppress\":" + PacketClearDeathScreen.getSuppressTicks() + "}}");
-						pw.close();
-					} catch (Throwable ignored) {
-					}
-					// #endregion
 				}
 			}
 			return;

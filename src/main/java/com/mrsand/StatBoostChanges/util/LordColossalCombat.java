@@ -526,13 +526,7 @@ public final class LordColossalCombat {
 		if (living.worldObj == null || living.worldObj.isRemote) return false;
 		EntityPlayer lord = resolveLordQuiet(source, attacker);
 		if (!isLordPulsingVampireAbility(lord, attacker, source)) return false;
-		boolean active = isPulseCooldownActive(lord, living);
-		// #region agent log
-		if (active) {
-			debugPulseLog("H1", "cancel", living, lord, source, -1.0F);
-		}
-		// #endregion
-		return active;
+		return isPulseCooldownActive(lord, living);
 	}
 
 	/**
@@ -547,66 +541,12 @@ public final class LordColossalCombat {
 		EntityPlayer lord = resolveLordQuiet(source, attacker);
 		if (lord == null || !DaywalkerControl.isVampireLord(lord)) return;
 		if (isLordPulsingVampireAbility(lord, attacker, source)) {
-			int cd = pulseCooldownTicks(living);
-			int hrtBefore = living.hurtResistantTime;
 			clearBossIframesForFollowUpHit(living);
 			armPulseCooldown(lord, living);
-			// #region agent log
-			debugPulseLog("H2", "allow", living, lord, source, (float) cd);
-			debugPulseExtra(living, hrtBefore, cd);
-			// #endregion
 		} else {
 			clearBossIframes(living);
 		}
 	}
-
-	// #region agent log
-	private static int pulseCancelLogThrottle;
-	private static void debugPulseLog(String hypothesisId, String action, EntityLivingBase living,
-			EntityPlayer lord, DamageSource source, float cdOrNeg) {
-		try {
-			String t = living.getClass().getSimpleName();
-			if ("EntityVampireBat".equals(t)) return;
-			if ("cancel".equals(action)) {
-				if ((++pulseCancelLogThrottle) % 8 != 1) return;
-			}
-			String dtype = source != null ? String.valueOf(source.damageType) : "null";
-			java.io.FileWriter fw = new java.io.FileWriter(
-					"c:\\Users\\isaac\\IdeaProjects\\bettervampires8\\.cursor\\debug-9ecb1a.log", true);
-			fw.write("{\"sessionId\":\"9ecb1a\",\"runId\":\"hrt-pace\",\"hypothesisId\":\"" + hypothesisId + "\","
-					+ "\"location\":\"LordColossalCombat.pulseGate\",\"message\":\"" + action + "\",\"data\":{"
-					+ "\"target\":\"" + t + "\","
-					+ "\"maxHp\":" + living.getMaxHealth() + ","
-					+ "\"hp\":" + living.getHealth() + ","
-					+ "\"hrt\":" + living.hurtResistantTime + ","
-					+ "\"maxHrt\":" + living.maxHurtResistantTime + ","
-					+ "\"cdTicks\":" + cdOrNeg + ","
-					+ "\"dmgType\":\"" + dtype.replace("\"", "'") + "\""
-					+ "},\"timestamp\":" + System.currentTimeMillis() + "}\n");
-			fw.close();
-		} catch (Throwable ignored) {
-		}
-	}
-
-	private static void debugPulseExtra(EntityLivingBase living, int hrtBefore, int cd) {
-		try {
-			String t = living.getClass().getSimpleName();
-			if ("EntityVampireBat".equals(t)) return;
-			java.io.FileWriter fw = new java.io.FileWriter(
-					"c:\\Users\\isaac\\IdeaProjects\\bettervampires8\\.cursor\\debug-9ecb1a.log", true);
-			fw.write("{\"sessionId\":\"9ecb1a\",\"runId\":\"hrt-pace\",\"hypothesisId\":\"H5\","
-					+ "\"location\":\"LordColossalCombat.preparePulse\",\"message\":\"hrt cleared for allow\",\"data\":{"
-					+ "\"target\":\"" + t + "\","
-					+ "\"hrtBefore\":" + hrtBefore + ","
-					+ "\"hrtAfter\":" + living.hurtResistantTime + ","
-					+ "\"cdTicks\":" + cd + ","
-					+ "\"vanillaBlockWouldBe\":" + (hrtBefore > living.maxHurtResistantTime / 2)
-					+ "},\"timestamp\":" + System.currentTimeMillis() + "}\n");
-			fw.close();
-		} catch (Throwable ignored) {
-		}
-	}
-	// #endregion
 
 	/**
 	 * Melee {@code AttackEntityEvent}: strip boss lockouts only; leave vanilla HRT.

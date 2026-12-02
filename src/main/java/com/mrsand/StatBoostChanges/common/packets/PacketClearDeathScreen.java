@@ -59,30 +59,14 @@ public class PacketClearDeathScreen implements IMessage {
 	@SideOnly(Side.CLIENT)
 	public static void applyClear(EntityPlayer player) {
 		suppressTicks = 40;
-		boolean hadGameOver = false;
-		float hp = player != null ? player.getHealth() : -1.0F;
 		if (player != null) {
 			player.isDead = false;
 			player.deathTime = 0;
 		}
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc != null && mc.currentScreen instanceof GuiGameOver) {
-			hadGameOver = true;
 			mc.displayGuiScreen(null);
 		}
-		// #region agent log
-		try {
-			java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter(
-					"c:/Users/isaac/IdeaProjects/bettervampires8/.cursor/debug-9ecb1a.log", true));
-			pw.println("{\"sessionId\":\"9ecb1a\",\"runId\":\"death-gui\",\"hypothesisId\":\"H1\","
-					+ "\"location\":\"PacketClearDeathScreen.applyClear\",\"message\":\"packet_clear\","
-					+ "\"timestamp\":" + System.currentTimeMillis()
-					+ ",\"data\":{\"suppressTicks\":" + suppressTicks + ",\"hadGameOver\":" + hadGameOver
-					+ ",\"hp\":" + hp + "}}");
-			pw.close();
-		} catch (Throwable ignored) {
-		}
-		// #endregion
 	}
 
 	public static class Handler implements IMessageHandler<PacketClearDeathScreen, IMessage> {
