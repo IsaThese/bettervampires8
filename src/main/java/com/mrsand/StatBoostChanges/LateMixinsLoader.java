@@ -44,6 +44,7 @@ public class LateMixinsLoader implements ILateMixinLoader {
 			mixins.add("legends.BattlebournBloodDrainMixin");
 			mixins.add("legends.BlockHorrorCoffinMixin");
 			mixins.add("legends.HorrorCommonEventHandlerMixin");
+			mixins.add("legends.LegendsClientEventHandlerMixin");
 			mixins.add("legends.LegendsAbilitiesPacketMixin");
 			mixins.add("legends.LegendsHelperGetTargetNameMixin");
 			mixins.add("legends.LegacyHelperMixin");

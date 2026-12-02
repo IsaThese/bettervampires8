@@ -1,7 +1,6 @@
 package com.mrsand.StatBoostChanges.common.handlers;
 
 import org.lwjgl.input.Keyboard;
-import org.lwjgl.opengl.GL11;
 
 import com.mrsand.StatBoostChanges.StatBoostChanges;
 import com.mrsand.StatBoostChanges.StatBoostConfig;
@@ -82,17 +81,13 @@ public class ClientEventHandler {
 	}
 
 	/**
-	 * Free-cam nest raises {@code posY} by {@code 1.62} for {@code orientCamera}, but
-	 * {@code RenderPlayer} draws at {@code posY - yOffset} (Legends lying {@code yOff≈2.42}).
-	 * That lifts the F5 body by exactly {@code 1.62} vs stock mattress pose — lower the
-	 * model only; camera posY stays high.
+	 * Mattress nest Y (visibility fix): do not GL-lower the body — entity is already at
+	 * stock Legends mattress pose. The old {@code -1.62} translate was only for standing-eye raise.
 	 */
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void onRenderPlayerNestBodyHeight(RenderPlayerEvent.Pre event) {
 		if (event.entityPlayer == null || !Loader.isModLoaded("legends")) return;
 		if (!PlayerHelper.isInCoffin(event.entityPlayer)) return;
-		if (StatBoostConfig.coffinUseBedCamera) return;
-		GL11.glTranslatef(0.0F, -CoffinSleepUtil.STANDING_Y_OFFSET, 0.0F);
 	}
 
 	/**
@@ -238,6 +233,10 @@ public class ClientEventHandler {
 			// Nest soft-pin is START-only (no END setPosition).
 			inCoffin = PlayerHelper.isInCoffin(p);
 			if (inCoffin) {
+				// Enter edge: force nest third-person once (F5/opaque canceled via early mixins).
+				if (!wasInCoffin) {
+					CoffinCamera.onEnter(p);
+				}
 				if (p instanceof EntityPlayerSP) {
 					EntityPlayerSP sp = (EntityPlayerSP) p;
 					if (sp.movementInput != null) {

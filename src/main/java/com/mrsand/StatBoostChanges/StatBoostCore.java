@@ -73,6 +73,9 @@ public class StatBoostCore implements IEarlyMixinLoader, IFMLLoadingPlugin {
 		// GTNH IEarlyMixinLoader only applies mixins returned here — JSON "client" arrays are unused.
 		if (FMLLaunchHandler.side() == Side.CLIENT) {
 			mixins.add("MinecraftGameOverMixin");
+			// Nest: cancel F5 + opaque-block FP snap while holding nest third-person.
+			mixins.add("KeyBindingNestPerspectiveMixin");
+			mixins.add("MinecraftNestOpaqueViewMixin");
 			// Guard TextureManager against null ResourceLocation (NEI/Millenaire spawner icons).
 			mixins.add("TextureManagerNullLocMixin");
 			// Fallback if a plain RenderPlayer is used for FP arm.

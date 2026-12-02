@@ -76,23 +76,19 @@ public final class CoffinSleepUtil {
 	/** Mattress top relative to coffin block Y (stock Legends / vanilla bed sleep posY). */
 	public static final float LEGENDS_COFFIN_Y = 0.9375F;
 	/**
-	 * Free-look nest entity Y = mattress + standing {@code yOffset}.
-	 * Stock Legends uses mattress alone with {@code yOffset=1.62}, which buries the BB
-	 * ({@code posY - yOffset}) and puts {@code orientCamera} on the mattress ({@code f1=0}).
-	 * Standing convention keeps feet on the mattress and the eye at {@code camY≈mattress+1.62}.
+	 * Nest entity Y = stock Legends mattress ({@link #LEGENDS_COFFIN_Y}).
+	 * Proven fix for forced-TP black void (post-fix logs: standing {@code posY≈71.56}
+	 * clipped the camera through the lid; mattress {@code posY≈69.94} made coffin+body visible).
 	 */
-	public static final float NEST_FREE_ENTITY_Y = LEGENDS_COFFIN_Y + STANDING_Y_OFFSET;
-	/** Default nest camera: vanilla standing {@code getEyeHeight} (above coffin). */
+	public static final float NEST_FREE_ENTITY_Y = LEGENDS_COFFIN_Y;
+	/** Default nest camera eye height (unused when nest pins mattress Y). */
 	public static final float NEST_FREE_CAMERA_EYE_HEIGHT = 1.62F;
 	/** Optional bed camera: vanilla sleeping eye height. */
 	public static final float BED_CAMERA_EYE_HEIGHT = 0.2F;
 
-	/** Target nest {@code posY} for pin/snap (free = standing convention; bedCam = mattress). */
+	/** Target nest {@code posY} for pin/snap — always stock mattress (visibility fix). */
 	public static double nestEntityY(int bedBlockY) {
-		if (StatBoostConfig.coffinUseBedCamera) {
-			return bedBlockY + LEGENDS_COFFIN_Y;
-		}
-		return bedBlockY + NEST_FREE_ENTITY_Y;
+		return bedBlockY + LEGENDS_COFFIN_Y;
 	}
 
 	/** Block Y of the player's feet (AABB minY), not entity/posY. */

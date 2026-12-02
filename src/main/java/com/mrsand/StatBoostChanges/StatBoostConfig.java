@@ -100,6 +100,13 @@ public class StatBoostConfig {
 	 */
 	public static boolean coffinUseBedCamera = false;
 
+	/**
+	 * Legends {@code fogDensity} black fog while {@code isInCoffin}.
+	 * {@code false} (default): skip that coffin fog branch.
+	 * {@code true}: stock Legends nest fog.
+	 */
+	public static boolean coffinNestFog = false;
+
 	/** Lord bare-hand / ability %maxHP vs high-HP targets + TF scales + incoming burst. */
 	public static boolean enableLordColossalCombat = true;
 	/** Min maxHP for colossal % bonus. Wither=300 (excluded at 500); Queen~3000. */
@@ -234,6 +241,11 @@ public class StatBoostConfig {
 				"coffin",
 				false,
 				"When false (default), nest keeps a standing-height camera above the coffin while movement is blocked. When true, uses vanilla bed-style low eye (camera inside the coffin).");
+		coffinNestFog = config.getBoolean(
+				"coffinNestFog",
+				"coffin",
+				false,
+				"When false (default), disables Legends black nest fog while in a coffin. When true, keeps stock Legends coffin fogDensity.");
 		wolfMorphVolume = (float) config.get(
 				"sound",
 				"wolfMorphVolume",

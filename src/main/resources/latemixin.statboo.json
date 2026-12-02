@@ -33,6 +33,7 @@
       "legends.BattlebournBloodDrainMixin",
       "legends.BlockHorrorCoffinMixin",
       "legends.HorrorCommonEventHandlerMixin",
+      "legends.LegendsClientEventHandlerMixin",
       "legends.LegendsCommonEventHandlerMixin",
       "legends.LegendsPropertiesMixin",
       "legends.LegendsAbilitiesPacketMixin",
