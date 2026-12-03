@@ -107,6 +107,12 @@ public class StatBoostConfig {
 	 */
 	public static boolean coffinNestFog = false;
 
+	/**
+	 * World-Y drop of the lying nest mesh only. Entity posY stays on the mattress.
+	 * About 1.3 or more buries the body.
+	 */
+	public static float coffinNestBodyLower = 0.2F;
+
 	/** Lord bare-hand / ability %maxHP vs high-HP targets + TF scales + incoming burst. */
 	public static boolean enableLordColossalCombat = true;
 	/** Min maxHP for colossal % bonus. Wither=300 (excluded at 500); Queen~3000. */
@@ -246,6 +252,13 @@ public class StatBoostConfig {
 				"coffin",
 				false,
 				"When false (default), disables Legends black nest fog while in a coffin. When true, keeps stock Legends coffin fogDensity.");
+		coffinNestBodyLower = config.getFloat(
+				"coffinNestBodyLower",
+				"coffin",
+				0.2F,
+				0.0F,
+				2.0F,
+				"Blocks to drop the lying player mesh inside a Legends coffin. Default 0.2. Does not move the player entity. Values around 1.3 or more bury the body.");
 		wolfMorphVolume = (float) config.get(
 				"sound",
 				"wolfMorphVolume",

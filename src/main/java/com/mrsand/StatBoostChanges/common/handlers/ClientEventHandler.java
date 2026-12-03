@@ -1,6 +1,7 @@
 package com.mrsand.StatBoostChanges.common.handlers;
 
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
 
 import com.mrsand.StatBoostChanges.StatBoostChanges;
 import com.mrsand.StatBoostChanges.StatBoostConfig;
@@ -81,13 +82,18 @@ public class ClientEventHandler {
 	}
 
 	/**
-	 * Mattress nest Y (visibility fix): do not GL-lower the body — entity is already at
-	 * stock Legends mattress pose. The old {@code -1.62} translate was only for standing-eye raise.
+	 * Mattress entity Y stays put. Drop only the drawn mesh by
+	 * {@link StatBoostConfig#coffinNestBodyLower}. LOWEST so a canceled Pre does not
+	 * translate (Post would be skipped).
 	 */
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public void onRenderPlayerNestBodyHeight(RenderPlayerEvent.Pre event) {
+		if (event.isCanceled()) return;
 		if (event.entityPlayer == null || !Loader.isModLoaded("legends")) return;
 		if (!PlayerHelper.isInCoffin(event.entityPlayer)) return;
+		float lower = StatBoostConfig.coffinNestBodyLower;
+		if (lower == 0.0F) return;
+		GL11.glTranslatef(0.0F, -lower, 0.0F);
 	}
 
 	/**
@@ -100,10 +106,16 @@ public class ClientEventHandler {
 		CoffinSleepUtil.pinNestBodyFacing(event.entityPlayer);
 	}
 
-	/** Restore free-look yaw after nest body was forced for this render pass. */
+	/** Restore free-look yaw and undo the nest mesh drop after this render pass. */
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void onRenderPlayerNestFacingRestore(RenderPlayerEvent.Post event) {
 		if (event.entityPlayer == null || !Loader.isModLoaded("legends")) return;
+		if (PlayerHelper.isInCoffin(event.entityPlayer)) {
+			float lower = StatBoostConfig.coffinNestBodyLower;
+			if (lower != 0.0F) {
+				GL11.glTranslatef(0.0F, lower, 0.0F);
+			}
+		}
 		CoffinSleepUtil.restoreNestBodyFacing(event.entityPlayer);
 	}
 
