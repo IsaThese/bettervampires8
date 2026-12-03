@@ -71,9 +71,9 @@ public class StatBoostConfig {
 
 	/**
 	 * Volume for {@code mob.wolf.howl} on wolf morph / immortal vigor.
-	 * Default {@code 0} silences the howl.
+	 * Default {@code 0.5} is half of the old hard-coded {@code 1.0}.
 	 */
-	public static float wolfMorphVolume = 0.0F;
+	public static float wolfMorphVolume = 0.5F;
 
 	/**
 	 * Volume for {@code mob.bat.takeoff} on bat morph.
@@ -82,11 +82,11 @@ public class StatBoostConfig {
 	public static float batMorphVolume = 2.4F;
 
 	/**
-	 * When true (default), basic Apparel V1 stays visible in sunlight instead of
-	 * the Dracula coat. When false, Vampire Lord + full Witchery set hides the coat
-	 * in true sunlight (regular skin; shade keeps Dracula coat).
+	 * When false (default), Vampire Lord + full Witchery set hides the coat in
+	 * true sunlight (regular skin; shade keeps Dracula coat). When true, basic
+	 * Apparel V1 stays visible in sunlight instead of the Dracula coat.
 	 */
-	public static boolean lordDaylightShowVampireApparel = true;
+	public static boolean lordDaylightShowVampireApparel = false;
 
 	/**
 	 * When true, double-tapping Space toggles Legends transvection (like creative fly).
@@ -143,9 +143,9 @@ public class StatBoostConfig {
 	public static float trueFormAbilityDamageMult = 1.5F;
 	/**
 	 * True Form multiplies Legends blood-meter pulses and bite latch Witchery
-	 * Default {@code 1.5}.
+	 * ({@code 1/7 * 7/6 = 1/6}).
 	 */
-	public static float trueFormBloodGainMult = 1.5F;
+	public static float trueFormBloodGainMult = 7.0F / 6.0F;
 	public static boolean colossalWarnNullSource = true;
 	/** Master toggle for hard death-save invulnerability window. */
 	public static boolean enableVampireDeathSaveInvuln = true;
@@ -167,7 +167,7 @@ public class StatBoostConfig {
 	public static int lordEngagementAntiHealSeconds = 8;
 
 	/** Vampiric Drain look reach (stock Legends = 10). */
-	public static float vampiricDrainRange = 14.0F;
+	public static float vampiricDrainRange = 28.0F;
 	/** Extra AABB/search expand around the look ray (stock ≈ 1). */
 	public static float vampiricDrainWideness = 3.0F;
 	/** Vampiric Bite acquire range (stock Horror = 2). Clamped 3–5. */
@@ -247,8 +247,8 @@ public class StatBoostConfig {
 		lordDaylightShowVampireApparel = config.getBoolean(
 				"lordDaylightShowVampireApparel",
 				"visual",
-				true,
-				"When true (default), basic Apparel V1 stays visible in sunlight instead of the Dracula coat. When false, Vampire Lord with full Witchery vampire clothes shows regular skin in true sunlight (coat hidden; shade keeps Dracula coat).");
+				false,
+				"When false, Vampire Lord with full Witchery vampire clothes shows regular skin in true sunlight (coat hidden; shade keeps Dracula coat). When true, basic Apparel V1 stays visible in sunlight instead of the Dracula coat.");
 		enableDoubleJumpTransvection = config.getBoolean(
 				"enableDoubleJumpTransvection",
 				"gameplay",
@@ -288,9 +288,9 @@ public class StatBoostConfig {
 		wolfMorphVolume = (float) config.get(
 				"sound",
 				"wolfMorphVolume",
-				0.0D,
-				"Volume for wolf morph / immortal vigor howl (mob.wolf.howl). Default 0 silences the howl.")
-				.getDouble(0.0D);
+				0.5D,
+				"Volume for wolf morph / immortal vigor howl (mob.wolf.howl). Default 0.5 is half of the old 1.0.")
+				.getDouble(0.5D);
 		batMorphVolume = (float) config.get(
 				"sound",
 				"batMorphVolume",
@@ -329,9 +329,9 @@ public class StatBoostConfig {
 				"Minimum damage when burst budget is exhausted.").getDouble(1.0D);
 		trueFormAbilityDamageMult = (float) config.get("colossal", "trueFormAbilityDamageMult", 1.5D,
 				"True Form multiplies Legends ability damage (Bat Attack, bite, etc.).").getDouble(1.5D);
-		trueFormBloodGainMult = (float) config.get("colossal", "trueFormBloodGainMult", 1.5D,
-				"True Form multiplies Legends blood meter gains and bite latch Witchery. Default 1.5.")
-				.getDouble(1.5D);
+		trueFormBloodGainMult = (float) config.get("colossal", "trueFormBloodGainMult", 7.0D / 6.0D,
+				"True Form multiplies Legends blood meter gains and bite latch Witchery (1/7 * 7/6 = 1/6).")
+				.getDouble(7.0D / 6.0D);
 		colossalWarnNullSource = config.getBoolean("colossalWarnNullSource", "colossal", true,
 				"Log a warning when a colossal-relevant hit cannot resolve a lord attacker.");
 		enableVampireDeathSaveInvuln = config.getBoolean("enableVampireDeathSaveInvuln", "colossal", true,
@@ -360,8 +360,8 @@ public class StatBoostConfig {
 				10,
 				"Heal-suppress duration in seconds after a lord hit (5–10). Default 8.");
 
-		vampiricDrainRange = (float) config.get("drain", "vampiricDrainRange", 14.0D,
-				"Vampiric Drain look/reach distance in blocks (stock Legends = 10). Keep lock if AABB or center is within range. Default 14.").getDouble(14.0D);
+		vampiricDrainRange = (float) config.get("drain", "vampiricDrainRange", 28.0D,
+				"Vampiric Drain look/reach distance in blocks (stock Legends = 10). Keep lock if AABB or center is within range.").getDouble(28.0D);
 		vampiricDrainWideness = (float) config.get("drain", "vampiricDrainWideness", 3.0D,
 				"Extra blocks of look-ray / AABB expand for Drain targeting (stock ≈ 1). Helps large bosses.").getDouble(3.0D);
 		if (vampiricDrainRange < 1.0F) vampiricDrainRange = 1.0F;
