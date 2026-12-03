@@ -76,6 +76,7 @@ public class StatBoostCore implements IEarlyMixinLoader, IFMLLoadingPlugin {
 			// Nest: cancel F5 + opaque-block FP snap while holding nest third-person.
 			mixins.add("KeyBindingNestPerspectiveMixin");
 			mixins.add("MinecraftNestOpaqueViewMixin");
+			mixins.add("EntityRendererNestCameraMixin");
 			// Guard TextureManager against null ResourceLocation (NEI/Millenaire spawner icons).
 			mixins.add("TextureManagerNullLocMixin");
 			// Fallback if a plain RenderPlayer is used for FP arm.

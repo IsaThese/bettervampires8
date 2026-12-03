@@ -1,5 +1,6 @@
 package com.mrsand.StatBoostChanges.mixins.late.legends;
 
+import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -10,6 +11,7 @@ import com.mrsand.StatBoostChanges.StatBoostConfig;
 import com.mrsand.StatBoostChanges.client.WitcheryApparelRender;
 import com.tihyo.horror.client.models.characters.ModelDracula;
 import com.tihyo.legends.client.models.ModelPlayer;
+import com.tihyo.legends.management.PlayerHelper;
 
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.entity.Entity;
@@ -37,6 +39,30 @@ public abstract class ModelDraculaMixin {
 			"horror", PACK_DIR + "cape_1.png");
 	private static final ResourceLocation CAPE_2 = new ResourceLocation(
 			"horror", PACK_DIR + "cape_2.png");
+
+	private static int nestCapeLiftDepth;
+
+	/**
+	 * Coffin {@code rotateCorpse} pitches the model +90° around X, so model -Z is world up.
+	 * Lift only the apparel cape on that axis. Body mesh is unchanged.
+	 */
+	@Inject(method = "renderCape", at = @At("HEAD"))
+	private static void bvRaiseNestCape(ModelPlayer model, Entity entity, int capeLength, CallbackInfo ci) {
+		if (!(entity instanceof EntityPlayer)) return;
+		if (!PlayerHelper.isInCoffin((EntityPlayer) entity)) return;
+		float raise = StatBoostConfig.coffinNestCapeRaise;
+		if (raise == 0.0F) return;
+		GL11.glPushMatrix();
+		GL11.glTranslatef(0.0F, 0.0F, -raise);
+		nestCapeLiftDepth++;
+	}
+
+	@Inject(method = "renderCape", at = @At("RETURN"))
+	private static void bvRestoreNestCape(ModelPlayer model, Entity entity, int capeLength, CallbackInfo ci) {
+		if (nestCapeLiftDepth <= 0) return;
+		nestCapeLiftDepth--;
+		GL11.glPopMatrix();
+	}
 
 	/**
 	 * Stock cape body is EntityPlayer-only (EntityStand branch otherwise).

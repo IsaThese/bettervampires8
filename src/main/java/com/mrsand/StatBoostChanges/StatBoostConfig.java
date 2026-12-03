@@ -71,9 +71,9 @@ public class StatBoostConfig {
 
 	/**
 	 * Volume for {@code mob.wolf.howl} on wolf morph / immortal vigor.
-	 * Default {@code 0.5} is half of the old hard-coded {@code 1.0}.
+	 * Default {@code 0} silences the howl.
 	 */
-	public static float wolfMorphVolume = 0.5F;
+	public static float wolfMorphVolume = 0.0F;
 
 	/**
 	 * Volume for {@code mob.bat.takeoff} on bat morph.
@@ -82,11 +82,11 @@ public class StatBoostConfig {
 	public static float batMorphVolume = 2.4F;
 
 	/**
-	 * When false (default), Vampire Lord + full Witchery set hides the coat in
-	 * true sunlight (regular skin; shade keeps Dracula coat). When true, basic
-	 * Apparel V1 stays visible in sunlight instead of the Dracula coat.
+	 * When true (default), basic Apparel V1 stays visible in sunlight instead of
+	 * the Dracula coat. When false, Vampire Lord + full Witchery set hides the coat
+	 * in true sunlight (regular skin; shade keeps Dracula coat).
 	 */
-	public static boolean lordDaylightShowVampireApparel = false;
+	public static boolean lordDaylightShowVampireApparel = true;
 
 	/**
 	 * When true, double-tapping Space toggles Legends transvection (like creative fly).
@@ -111,7 +111,19 @@ public class StatBoostConfig {
 	 * World-Y drop of the lying nest mesh only. Entity posY stays on the mattress.
 	 * About 1.3 or more buries the body.
 	 */
-	public static float coffinNestBodyLower = 0.2F;
+	public static float coffinNestBodyLower = 0.32F;
+
+	/**
+	 * Extra drop of the nest camera only, in blocks. Positive lowers the eye.
+	 * Does not move the player entity or the lying mesh.
+	 */
+	public static float coffinNestCameraLower = -0.2F;
+
+	/**
+	 * World-up lift of the Dracula apparel cape while nested. The coffin pose
+	 * pitches the model, so this is applied on model -Z (world up). The body stays put.
+	 */
+	public static float coffinNestCapeRaise = 0.2F;
 
 	/** Lord bare-hand / ability %maxHP vs high-HP targets + TF scales + incoming burst. */
 	public static boolean enableLordColossalCombat = true;
@@ -131,9 +143,9 @@ public class StatBoostConfig {
 	public static float trueFormAbilityDamageMult = 1.5F;
 	/**
 	 * True Form multiplies Legends blood-meter pulses and bite latch Witchery
-	 * ({@code 1/7 * 7/6 = 1/6}).
+	 * Default {@code 1.5}.
 	 */
-	public static float trueFormBloodGainMult = 7.0F / 6.0F;
+	public static float trueFormBloodGainMult = 1.5F;
 	public static boolean colossalWarnNullSource = true;
 	/** Master toggle for hard death-save invulnerability window. */
 	public static boolean enableVampireDeathSaveInvuln = true;
@@ -155,7 +167,7 @@ public class StatBoostConfig {
 	public static int lordEngagementAntiHealSeconds = 8;
 
 	/** Vampiric Drain look reach (stock Legends = 10). */
-	public static float vampiricDrainRange = 28.0F;
+	public static float vampiricDrainRange = 14.0F;
 	/** Extra AABB/search expand around the look ray (stock ≈ 1). */
 	public static float vampiricDrainWideness = 3.0F;
 	/** Vampiric Bite acquire range (stock Horror = 2). Clamped 3–5. */
@@ -235,8 +247,8 @@ public class StatBoostConfig {
 		lordDaylightShowVampireApparel = config.getBoolean(
 				"lordDaylightShowVampireApparel",
 				"visual",
-				false,
-				"When false, Vampire Lord with full Witchery vampire clothes shows regular skin in true sunlight (coat hidden; shade keeps Dracula coat). When true, basic Apparel V1 stays visible in sunlight instead of the Dracula coat.");
+				true,
+				"When true (default), basic Apparel V1 stays visible in sunlight instead of the Dracula coat. When false, Vampire Lord with full Witchery vampire clothes shows regular skin in true sunlight (coat hidden; shade keeps Dracula coat).");
 		enableDoubleJumpTransvection = config.getBoolean(
 				"enableDoubleJumpTransvection",
 				"gameplay",
@@ -255,16 +267,30 @@ public class StatBoostConfig {
 		coffinNestBodyLower = config.getFloat(
 				"coffinNestBodyLower",
 				"coffin",
-				0.2F,
+				0.32F,
 				0.0F,
 				2.0F,
-				"Blocks to drop the lying player mesh inside a Legends coffin. Default 0.2. Does not move the player entity. Values around 1.3 or more bury the body.");
+				"Blocks to drop the lying player mesh inside a Legends coffin. Default 0.32. Does not move the player entity. Values around 1.3 or more bury the body.");
+		coffinNestCameraLower = config.getFloat(
+				"coffinNestCameraLower",
+				"coffin",
+				-0.2F,
+				-2.0F,
+				2.0F,
+				"Blocks to lower the nest camera while in a coffin. Default -0.2. Does not move the player or the mesh. Negative raises the camera.");
+		coffinNestCapeRaise = config.getFloat(
+				"coffinNestCapeRaise",
+				"coffin",
+				0.2F,
+				-1.0F,
+				2.0F,
+				"Blocks to raise the Dracula apparel cape while in a coffin. Default 0.2. Positive lifts the cape out of the coffin. Does not move the body. Negative lowers it.");
 		wolfMorphVolume = (float) config.get(
 				"sound",
 				"wolfMorphVolume",
-				0.5D,
-				"Volume for wolf morph / immortal vigor howl (mob.wolf.howl). Default 0.5 is half of the old 1.0.")
-				.getDouble(0.5D);
+				0.0D,
+				"Volume for wolf morph / immortal vigor howl (mob.wolf.howl). Default 0 silences the howl.")
+				.getDouble(0.0D);
 		batMorphVolume = (float) config.get(
 				"sound",
 				"batMorphVolume",
@@ -303,9 +329,9 @@ public class StatBoostConfig {
 				"Minimum damage when burst budget is exhausted.").getDouble(1.0D);
 		trueFormAbilityDamageMult = (float) config.get("colossal", "trueFormAbilityDamageMult", 1.5D,
 				"True Form multiplies Legends ability damage (Bat Attack, bite, etc.).").getDouble(1.5D);
-		trueFormBloodGainMult = (float) config.get("colossal", "trueFormBloodGainMult", 7.0D / 6.0D,
-				"True Form multiplies Legends blood meter gains and bite latch Witchery (1/7 * 7/6 = 1/6).")
-				.getDouble(7.0D / 6.0D);
+		trueFormBloodGainMult = (float) config.get("colossal", "trueFormBloodGainMult", 1.5D,
+				"True Form multiplies Legends blood meter gains and bite latch Witchery. Default 1.5.")
+				.getDouble(1.5D);
 		colossalWarnNullSource = config.getBoolean("colossalWarnNullSource", "colossal", true,
 				"Log a warning when a colossal-relevant hit cannot resolve a lord attacker.");
 		enableVampireDeathSaveInvuln = config.getBoolean("enableVampireDeathSaveInvuln", "colossal", true,
@@ -334,8 +360,8 @@ public class StatBoostConfig {
 				10,
 				"Heal-suppress duration in seconds after a lord hit (5–10). Default 8.");
 
-		vampiricDrainRange = (float) config.get("drain", "vampiricDrainRange", 28.0D,
-				"Vampiric Drain look/reach distance in blocks (stock Legends = 10). Keep lock if AABB or center is within range.").getDouble(28.0D);
+		vampiricDrainRange = (float) config.get("drain", "vampiricDrainRange", 14.0D,
+				"Vampiric Drain look/reach distance in blocks (stock Legends = 10). Keep lock if AABB or center is within range. Default 14.").getDouble(14.0D);
 		vampiricDrainWideness = (float) config.get("drain", "vampiricDrainWideness", 3.0D,
 				"Extra blocks of look-ray / AABB expand for Drain targeting (stock ≈ 1). Helps large bosses.").getDouble(3.0D);
 		if (vampiricDrainRange < 1.0F) vampiricDrainRange = 1.0F;
