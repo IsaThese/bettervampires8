@@ -240,7 +240,7 @@ public final class BALANCE {
 	@DefaultInt(value = 60, comment = "Duration of the sanguinare vampiris effect in seconds", name = "Sanguinare Duration for Mobs", minValue = 1)
 	public static int VAMPIRE_MOB_SANGUINARE_DURATION;
 
-	@DefaultBoolean(value = true, name = "Enable Mob Infection", comment = "Whether biting creatures can infect/turn them into vampires (NPC or player bites). Player infection is unchanged.")
+	@DefaultBoolean(value = false, name = "Enable Mob Infection", comment = "Whether biting creatures can infect/turn them into vampires (NPC or player bites). Player infection is unchanged.")
 	public static boolean ENABLE_MOB_INFECTION;
 
 	@DefaultDouble(value = 1.0D, minValue = 0.01D, maxValue = 1.0D, name = "Mob Health to Suck Blood", comment = "Not used anymore")
