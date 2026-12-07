@@ -116,7 +116,7 @@ public class VampireMob implements ISyncableExtendedProperties, IMinion {
 		if (blood < max_blood / 2) {
 			if (blood == 0 || entity.getRNG().nextInt(blood) == 0) {
 
-				if (canBecomeVampire && canTurn && entity.getRNG().nextBoolean()) {
+				if (BALANCE.ENABLE_MOB_INFECTION && canBecomeVampire && canTurn && entity.getRNG().nextBoolean()) {
 					if (Configs.realismMode) {
 						entity.addPotionEffect(new PotionEffect(ModPotion.sanguinare.id, BALANCE.VAMPIRE_MOB_SANGUINARE_DURATION * 20));
 					} else {
@@ -269,7 +269,7 @@ public class VampireMob implements ISyncableExtendedProperties, IMinion {
 	}
 
 	public boolean makeVampire() {
-		if (!canBecomeVampire || blood < 0) {
+		if (!BALANCE.ENABLE_MOB_INFECTION || !canBecomeVampire || blood < 0) {
 			return false;
 		}
 		blood = 0;
@@ -304,7 +304,8 @@ public class VampireMob implements ISyncableExtendedProperties, IMinion {
 					blood++;
 				}
 			}
-			if (entity.isPotionActive(ModPotion.sanguinare.id) && entity.getActivePotionEffect(ModPotion.sanguinare).getDuration() == 1) {
+			if (BALANCE.ENABLE_MOB_INFECTION && entity.isPotionActive(ModPotion.sanguinare.id)
+					&& entity.getActivePotionEffect(ModPotion.sanguinare).getDuration() == 1) {
 				this.makeVampire();
 			}
 
