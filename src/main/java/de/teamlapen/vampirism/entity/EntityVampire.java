@@ -1,5 +1,7 @@
 package de.teamlapen.vampirism.entity;
 
+import java.util.List;
+
 import de.teamlapen.vampirism.ModItems;
 import de.teamlapen.vampirism.entity.ai.VampireAIDefendLordPlayer;
 import de.teamlapen.vampirism.entity.ai.VampireAIFleeGarlic;
@@ -8,6 +10,7 @@ import de.teamlapen.vampirism.entity.ai.VampireAIMoveToBiteable;
 import de.teamlapen.vampirism.entity.ai.VampireAIWatchLordPlayer;
 import de.teamlapen.vampirism.entity.player.VampirePlayer;
 import de.teamlapen.vampirism.util.BALANCE;
+import de.teamlapen.vampirism.util.DifficultyCalculator;
 import net.minecraft.command.IEntitySelector;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -20,10 +23,15 @@ import net.minecraft.entity.ai.EntityAIRestrictSun;
 import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
 public class EntityVampire extends EntityDefaultVampire {
+	/** Local density cap (same AABB style as EntityBlindingBat / DifficultyCalculator). */
+	private static final int MAX_LOCAL_VAMPIRES = 20;
+	private static final int LOCAL_VAMPIRE_RADIUS = 32;
+
 	private boolean inCastle = false;
 	private int bloodtimer = 100;
 	public EntityVampire(World par1World) {
@@ -85,7 +93,26 @@ public class EntityVampire extends EntityDefaultVampire {
 	}
 
 	@Override
+	public boolean getCanSpawnHere() {
+		if (countLocalVampires() >= MAX_LOCAL_VAMPIRES) {
+			return false;
+		}
+		return super.getCanSpawnHere();
+	}
+
+	@SuppressWarnings("unchecked")
+	private int countLocalVampires() {
+		double r = LOCAL_VAMPIRE_RADIUS;
+		AxisAlignedBB box = AxisAlignedBB.getBoundingBox(posX - r, 0, posZ - r, posX + r, 256, posZ + r);
+		List list = this.worldObj.getEntitiesWithinAABB(EntityVampire.class, box);
+		return list == null ? 0 : list.size();
+	}
+
+	@Override
 	public boolean wantsBlood() {
+		if (DifficultyCalculator.onlyMaxLevelVampireLordsNearby(worldObj, posX, posZ)) {
+			return false;
+		}
 		return bloodtimer == 0;
 	}
 

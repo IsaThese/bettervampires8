@@ -12,6 +12,11 @@
       "Lnet/minecraft/world/World;getClosestVulnerablePlayerToEntity(Lnet/minecraft/entity/Entity;D)Lnet/minecraft/entity/player/EntityPlayer;": "Lnet/minecraft/world/World;func_72856_b(Lnet/minecraft/entity/Entity;D)Lnet/minecraft/entity/player/EntityPlayer;",
       "updateEntityActionState": "Lnet/minecraft/entity/monster/EntityGhast;func_70626_be()V"
     },
+    "com/mrsand/StatBoostChanges/mixins/early/EntitySlimeMixin": {
+      "Lnet/minecraft/world/World;getClosestVulnerablePlayerToEntity(Lnet/minecraft/entity/Entity;D)Lnet/minecraft/entity/player/EntityPlayer;": "Lnet/minecraft/world/World;func_72856_b(Lnet/minecraft/entity/Entity;D)Lnet/minecraft/entity/player/EntityPlayer;",
+      "onCollideWithPlayer": "Lnet/minecraft/entity/monster/EntitySlime;func_70100_b_(Lnet/minecraft/entity/player/EntityPlayer;)V",
+      "updateEntityActionState": "Lnet/minecraft/entity/monster/EntitySlime;func_70626_be()V"
+    },
     "com/mrsand/StatBoostChanges/mixins/early/EntitySpiderMixin": {
       "findPlayerToAttack": "Lnet/minecraft/entity/monster/EntitySpider;func_70782_k()Lnet/minecraft/entity/Entity;"
     }
@@ -29,6 +34,11 @@
       "com/mrsand/StatBoostChanges/mixins/early/EntityGhastMixin": {
         "Lnet/minecraft/world/World;getClosestVulnerablePlayerToEntity(Lnet/minecraft/entity/Entity;D)Lnet/minecraft/entity/player/EntityPlayer;": "Lnet/minecraft/world/World;func_72856_b(Lnet/minecraft/entity/Entity;D)Lnet/minecraft/entity/player/EntityPlayer;",
         "updateEntityActionState": "Lnet/minecraft/entity/monster/EntityGhast;func_70626_be()V"
+      },
+      "com/mrsand/StatBoostChanges/mixins/early/EntitySlimeMixin": {
+        "Lnet/minecraft/world/World;getClosestVulnerablePlayerToEntity(Lnet/minecraft/entity/Entity;D)Lnet/minecraft/entity/player/EntityPlayer;": "Lnet/minecraft/world/World;func_72856_b(Lnet/minecraft/entity/Entity;D)Lnet/minecraft/entity/player/EntityPlayer;",
+        "onCollideWithPlayer": "Lnet/minecraft/entity/monster/EntitySlime;func_70100_b_(Lnet/minecraft/entity/player/EntityPlayer;)V",
+        "updateEntityActionState": "Lnet/minecraft/entity/monster/EntitySlime;func_70626_be()V"
       },
       "com/mrsand/StatBoostChanges/mixins/early/EntitySpiderMixin": {
         "findPlayerToAttack": "Lnet/minecraft/entity/monster/EntitySpider;func_70782_k()Lnet/minecraft/entity/Entity;"

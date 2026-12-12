@@ -76,6 +76,25 @@ public class LateMixinsLoader implements ILateMixinLoader {
 			mixins.add("VampirePlayerMixin");
 		}
 
+		if (loadedMods.contains("Thaumcraft")) {
+			mixins.add("thaumcraft.EntityTaintSpiderMixin");
+			mixins.add("thaumcraft.EntityTaintSwarmMixin");
+			mixins.add("thaumcraft.EntityTaintSporeMixin");
+			mixins.add("thaumcraft.EntityThaumicSlimeMixin");
+			mixins.add("thaumcraft.BlockFluxGooMixin");
+			mixins.add("thaumcraft.BlockFluxGasMixin");
+			mixins.add("thaumcraft.BlockTaintFibresMixin");
+			mixins.add("thaumcraft.BlockTaintMixin");
+			mixins.add("thaumcraft.PotionFluxTaintMixin");
+			mixins.add("thaumcraft.TileCrucibleMixin");
+			mixins.add("thaumcraft.TileInfusionMatrixMixin");
+			mixins.add("thaumcraft.BlockEssentiaReservoirMixin");
+		}
+
+		if (loadedMods.contains("ForbiddenMagic")) {
+			mixins.add("forbiddenmagic.TaintedWandUpdateMixin");
+		}
+
 		if (loadedMods.contains("millenaire")) {
 			mixins.add("millenaire.RenderMillVillagerTextureMixin");
 		}

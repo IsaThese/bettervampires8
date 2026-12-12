@@ -23,22 +23,21 @@ public class VampireAIDefendLordPlayer extends EntityAITarget {
     public boolean shouldExecute() {
         // Scan for the nearest Lord player within a standard 16-block bodyguard radius
         EntityPlayer closestLord = this.vampire.worldObj.getClosestPlayerToEntity(this.vampire, 16.0D);
-        
+
         if (closestLord != null && VampirePlayer.get(closestLord).isVampireLord()) {
-            
-            EntityLivingBase lastAttacker = closestLord.getLastAttacker();
-            int hitTime = closestLord.getLastAttackerTime();
-            
-            // Verify a target exists and that it isn't this vampire itself
-            if (lastAttacker != null && lastAttacker != this.vampire) {
-                // Track the hit timestamp for internal state consistency
-                this.lastAttackCheckedTime = hitTime; 
-                
-                this.attackerTarget = lastAttacker;
+            // getAITarget() is the entity that attacked the lord (revenge target),
+            // NOT getLastAttacker() (which is what the lord attacked).
+            EntityLivingBase attacker = closestLord.getAITarget();
+            int hitTime = closestLord.func_142015_aE();
+
+            // Verify a recent attacker exists and that it isn't this vampire itself
+            if (attacker != null && attacker != this.vampire && (closestLord.ticksExisted - hitTime) <= 100) {
+                this.lastAttackCheckedTime = hitTime;
+                this.attackerTarget = attacker;
                 return this.isSuitableTarget(this.attackerTarget, false);
             }
         }
-        
+
         return false;
     }
 

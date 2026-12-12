@@ -47,6 +47,7 @@ public class StatBoostCore implements IEarlyMixinLoader, IFMLLoadingPlugin {
 		List<String> mixins = new ArrayList<String>();
 		//	      if(!loadedCoreMods.contains("unimixins"))
 		mixins.add("EntitySpiderMixin");
+		mixins.add("EntitySlimeMixin");
 		mixins.add("EntityGhastMixin");
 		mixins.add("EntityBlazeMixin");
 		mixins.add("EntityBatMixin");

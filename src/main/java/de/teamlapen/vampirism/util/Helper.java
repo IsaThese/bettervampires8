@@ -373,8 +373,16 @@ public class Helper {
 					if (dx * dx + dz * dz > rSq) continue;
 					BiomeGenBase biome = e.worldObj.getBiomeGenForCoords(cx + dx, cz + dz);
 					if (biome instanceof BiomeVampireForest) return true;
-					if (biome != null && biome.biomeName != null && biome.biomeName.toLowerCase().contains("ominous")) {
-						return true;
+					if (biome != null) {
+						if ("thaumcraft.common.lib.world.biomes.BiomeGenTaint".equals(biome.getClass().getName())) {
+							return true;
+						}
+						if (biome.biomeName != null) {
+							String lower = biome.biomeName.toLowerCase();
+							if (lower.contains("ominous") || lower.contains("taint")) {
+								return true;
+							}
+						}
 					}
 				}
 			}

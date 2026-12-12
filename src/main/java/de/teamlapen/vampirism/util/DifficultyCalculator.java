@@ -85,12 +85,66 @@ public class DifficultyCalculator {
 		return calculateDifficulty(MinecraftServer.getServer().getConfigurationManager().playerEntityList);
 	}
 
+	/**
+	 * Players in a full-height box around (cX, cZ). Same sample used for baron/hunter level scaling.
+	 */
+	@SuppressWarnings("unchecked")
+	public static List<EntityPlayer> getLocalPlayers(World w, double cX, double cZ, int r) {
+		return w.getEntitiesWithinAABB(EntityPlayer.class, AxisAlignedBB.getBoundingBox(cX - r, 0, cZ - r, cX + r, 256, cZ + r));
+	}
+
 	public static Difficulty getLocalDifficulty(World w, double cX, double cZ, int r) {
-		List<EntityPlayer> list = w.getEntitiesWithinAABB(EntityPlayer.class, AxisAlignedBB.getBoundingBox(cX - r, 0, cZ - r, cX + r, 256, cZ + r));
-		return calculateDifficulty(list);
+		return calculateDifficulty(getLocalPlayers(w, cX, cZ, r));
 	}
 
 	public static Difficulty getWorldDifficulty(World w) {
 		return calculateDifficulty(w.playerEntities);
+	}
+
+	/**
+	 * Same player sample as {@link #getLocalDifficulty} (r=10, else world list).
+	 * True when every nearby player is a Vampire Lord at {@link REFERENCE#HIGHEST_REACHABLE_LEVEL}.
+	 */
+	@SuppressWarnings("unchecked")
+	public static boolean onlyMaxLevelVampireLordsNearby(World w, double x, double z) {
+		if (w == null) return false;
+		List<EntityPlayer> players = getLocalPlayers(w, x, z, 10);
+		if (players == null || players.isEmpty()) {
+			players = w.playerEntities;
+		}
+		if (players == null || players.isEmpty()) {
+			return false;
+		}
+		boolean any = false;
+		for (int i = 0; i < players.size(); i++) {
+			EntityPlayer player = players.get(i);
+			if (player == null) continue;
+			any = true;
+			VampirePlayer vp = VampirePlayer.get(player);
+			if (!vp.isVampireLord() || vp.getLevel() < REFERENCE.HIGHEST_REACHABLE_LEVEL) {
+				return false;
+			}
+		}
+		return any;
+	}
+
+	/**
+	 * True when at least one max-level Vampire Lord is within a full-height ±radius box around (x, z).
+	 */
+	public static boolean hasMaxLevelVampireLordNearby(World w, double x, double z, int radius) {
+		if (w == null) return false;
+		List<EntityPlayer> players = getLocalPlayers(w, x, z, radius);
+		if (players == null || players.isEmpty()) {
+			return false;
+		}
+		for (int i = 0; i < players.size(); i++) {
+			EntityPlayer player = players.get(i);
+			if (player == null) continue;
+			VampirePlayer vp = VampirePlayer.get(player);
+			if (vp != null && vp.isVampireLord() && vp.getLevel() >= REFERENCE.HIGHEST_REACHABLE_LEVEL) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

@@ -11,6 +11,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 import de.teamlapen.vampirism.ModItems;
+import de.teamlapen.vampirism.util.DifficultyCalculator;
 
 /**
  * 
@@ -107,6 +108,14 @@ public class EntityGhost extends EntityMob {
 	@Override
 	protected boolean isValidLightLevel() {
 		return true;
+	}
+
+	@Override
+	public boolean getCanSpawnHere() {
+		if (DifficultyCalculator.onlyMaxLevelVampireLordsNearby(worldObj, posX, posZ)) {
+			return false;
+		}
+		return super.getCanSpawnHere();
 	}
 
 	/**

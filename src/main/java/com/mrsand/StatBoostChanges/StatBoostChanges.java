@@ -108,6 +108,10 @@ public class StatBoostChanges {
 			FMLCommonHandler.instance().bus().register(wizard);
 		}
 
+		if (Loader.isModLoaded("Thaumcraft")) {
+			MinecraftForge.EVENT_BUS.register(new com.mrsand.StatBoostChanges.common.handlers.ThaumcraftTaintHandler());
+		}
+
 		if (event.getSide() == Side.CLIENT) {
 			if(Loader.isModLoaded("legends")) 
 				MinecraftForge.EVENT_BUS.register(new LegendsVisualHandler());

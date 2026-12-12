@@ -8,6 +8,7 @@ import de.teamlapen.vampirism.generation.castle.CastlePositionData;
 import de.teamlapen.vampirism.network.ISyncable;
 import de.teamlapen.vampirism.network.UpdateEntityPacket;
 import de.teamlapen.vampirism.util.BALANCE;
+import de.teamlapen.vampirism.util.DifficultyCalculator;
 import de.teamlapen.vampirism.util.DifficultyCalculator.Difficulty;
 import de.teamlapen.vampirism.util.DifficultyCalculator.IAdjustableLevel;
 import de.teamlapen.vampirism.util.Helper;
@@ -167,7 +168,8 @@ public class EntityVampireBaron extends EntityDefaultVampireWithMinion implement
 			prevAttacking = false;
 			this.applyEntityAttributes(false);
 		}
-		if (!worldObj.isRemote && shouldSpawnMinion()) {
+		if (!worldObj.isRemote && shouldSpawnMinion()
+				&& getMinionHandler().getMinionCount() < getMaxMinionCount()) {
 			int i = 0;
 			if (this.recentlyHit > 0) {
 				i = this.rand.nextInt(3);
@@ -248,12 +250,7 @@ public class EntityVampireBaron extends EntityDefaultVampireWithMinion implement
 	protected boolean shouldSpawnMinion() {
 		if (this.ticksExisted % 40 == 0) {
 			int count = getMinionHandler().getMinionCount();
-			if (count < level + 1) {
-				return true;
-			}
-			if (recentlyHit > 0 && count < 2 + level) {
-				return true;
-			}
+			return count < getMaxMinionCount();
 		}
 		return false;
 	}
@@ -297,11 +294,14 @@ public class EntityVampireBaron extends EntityDefaultVampireWithMinion implement
 		if (data.isPosAt(MathHelper.floor_double(posX), MathHelper.floor_double(posZ))) {
 			return false;
 		}
+		if (DifficultyCalculator.onlyMaxLevelVampireLordsNearby(worldObj, posX, posZ)) {
+			return false;
+		}
 		return super.getCanSpawnHere();
 	}
 
 	@Override
 	public int getMaxMinionCount() {
-		return 100;
+		return 4;
 	}
 }

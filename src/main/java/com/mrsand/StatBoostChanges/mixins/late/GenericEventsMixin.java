@@ -26,6 +26,7 @@ import com.emoniph.witchery.util.TargetPointUtil;
 import com.emoniph.witchery.util.TimeUtil;
 import com.emoniph.witchery.util.TransformCreature;
 import com.mrsand.StatBoostChanges.StatBoostConfig;
+import com.mrsand.StatBoostChanges.abilities.DaywalkerControl;
 import com.mrsand.StatBoostChanges.abilities.VampireRestoredAbilities;
 import com.mrsand.StatBoostChanges.common.management.PlayerKeys;
 import com.mrsand.StatBoostChanges.common.management.VExtendedPlayer;
@@ -33,6 +34,7 @@ import com.mrsand.StatBoostChanges.util.GeneralUtil;
 import com.mrsand.StatBoostChanges.util.LegendsUtil;
 import com.mrsand.StatBoostChanges.util.SuspicionUtil;
 import com.mrsand.StatBoostChanges.util.VampireClothesRepair;
+import com.mrsand.StatBoostChanges.util.VampirismUtil;
 import com.mrsand.StatBoostChanges.util.VisualUtil;
 import com.mrsand.StatBoostChanges.util.WitcheryUtil;
 import com.tihyo.legends.management.PlayerHelper;
@@ -189,8 +191,11 @@ public abstract class GenericEventsMixin {
 				// How many ticks pass between each 1-unit blood loss
 				int interval = (int) Math.round(targetTicks / (maxBlood * ifBeast));
 
-				// 3. Trigger drain
-				if (tick % Math.max(1, interval) == 0) {
+				// 3. Trigger drain (true-form Vampire Lords keep hunger in sun-safe biomes)
+				boolean skipHungerDrain = DaywalkerControl.isVampireLord(player)
+						&& LegendsUtil.isDraculaTrueForm(player)
+						&& VampirismUtil.isInSunSafeBiome(player);
+				if (!skipHungerDrain && tick % Math.max(1, interval) == 0) {
 					playerEx.decreaseBloodPower(1, true);
 				}
 

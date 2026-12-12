@@ -65,6 +65,21 @@
       "legends.StatusDoubleJumpBoostMixin",
       
       "RenderHandlerMixin",
+
+      "thaumcraft.EntityTaintSpiderMixin",
+      "thaumcraft.EntityTaintSwarmMixin",
+      "thaumcraft.EntityTaintSporeMixin",
+      "thaumcraft.EntityThaumicSlimeMixin",
+      "thaumcraft.BlockFluxGooMixin",
+      "thaumcraft.BlockFluxGasMixin",
+      "thaumcraft.BlockTaintFibresMixin",
+      "thaumcraft.BlockTaintMixin",
+      "thaumcraft.PotionFluxTaintMixin",
+      "thaumcraft.TileCrucibleMixin",
+      "thaumcraft.TileInfusionMatrixMixin",
+      "thaumcraft.BlockEssentiaReservoirMixin",
+
+      "forbiddenmagic.TaintedWandUpdateMixin",
       
       "ShapeshiftMixin",
       "VampirePlayerMixin"

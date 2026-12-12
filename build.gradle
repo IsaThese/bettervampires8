@@ -83,6 +83,8 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html Compile only is for optional
     compileOnly files('lib/witchery-1.7.10-0.24.1.jar') //Witchery
+    compileOnly files('lib/Thaumcraft-1.7.10-4.2.3.5.jar') //Thaumcraft (late mixin targets only)
+    compileOnly files('lib/Forbidden Magic-1.7.10-0.575.jar') //Forbidden Magic (late mixin targets only)
     //compileOnly files('lib/gtnhmixins-2.1.13.jar')
     //compileOnly files('lib/gtnhmixins-2.1.13-processor.jar') Usuing UTILMixins Instead
     implementation files('lib/+unimixins-all-1.7.10-0.1.19.jar')
