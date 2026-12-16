@@ -17,32 +17,25 @@ import com.tihyo.legends.morph.MorphHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 
+/**
+ * Own mist toggle entirely — stock keyPressed only applies timed mistForm(10) with no
+ * exit path. Indefinite mist + 2s demist must run in keyPressed; cancel execute so the
+ * living-update tick cannot re-enter.
+ */
 @Mixin(value = LegacyPowerMorphMist.class, remap = false)
 public abstract class LegacyPowerMorphMistMixin {
 
 	@Shadow
 	public abstract int getAssignedKey(EntityPlayer player);
 
-	@Inject(method = "execute", at = @At("HEAD"), cancellable = true)
-	public void execute(EntityPlayer player, CallbackInfo ci) {
-		ci.cancel();
-		if (!LegacyHelper.useAbility(player, getAssignedKey(player))) return;
-		// Lords: mist allowed under roof by day even though getWeaknesses is daytime-true
-		if (!VampireSunRules.canStartMist(player) || player.isInWater()) return;
-
-		LegendsUtil.ifMorphedTurnHuman(player);
-		SuspicionUtil.checkForSuspicionWitnesses(player, 500, 10.0D, "", true, false);
-		// Indefinite mist (original applied mistForm(10))
-		if (!LegendsUtil.isMist(player)) {
-			LegendsUtil.activateMistFormIndefinite(player);
-		}
-	}
-
 	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-	public void increaseCooldownChange(EntityPlayer player, CallbackInfo ci) {
+	public void bvMistKeyPressed(EntityPlayer player, CallbackInfo ci) {
 		ci.cancel();
-
+		if (player == null || player.worldObj == null || player.worldObj.isRemote) return;
 		if (player.isInWater()) return;
+
+		int key = getAssignedKey(player);
+		if (key <= 0) return;
 
 		// Already mist: start 2s demist, or cancel demist to stay misted
 		if (LegendsUtil.isMist(player)) {
@@ -50,19 +43,28 @@ public abstract class LegacyPowerMorphMistMixin {
 			return;
 		}
 
-		int key = getAssignedKey(player);
-		boolean offCooldown = LegacyHelper.getCooldown(player, key) == LegacyHelper.getCooldownMax(player, key);
+		if (!VampireSunRules.canStartMist(player)) return;
 
-		if (offCooldown && !MorphHelper.isMorphed((EntityLivingBase) player)) {
-			if (player.getEntityData().getInteger("isInCombat") == 1) {
-				if (WitcheryUtil.mistFormWhileInCombatPenalty(player, key)) {
-					LegacyHelper.setDuration(player, key, 1);
-				}
-			} else {
-				LegacyHelper.setCooldown(player, key, 0);
-				LegacyHelper.setDuration(player, key, 1);
+		boolean offCooldown = LegacyHelper.getCooldown(player, key) == LegacyHelper.getCooldownMax(player, key);
+		if (!offCooldown) return;
+		if (MorphHelper.isMorphed((EntityLivingBase) player)) return;
+
+		if (player.getEntityData().getInteger("isInCombat") == 1) {
+			if (!WitcheryUtil.mistFormWhileInCombatPenalty(player, key)) {
+				return;
 			}
+		} else {
+			LegacyHelper.setCooldown(player, key, 0);
 		}
+
+		LegendsUtil.ifMorphedTurnHuman(player);
+		SuspicionUtil.checkForSuspicionWitnesses(player, 500, 10.0D, "", true, false);
+		LegendsUtil.activateMistFormIndefinite(player);
 	}
 
+	/** Stock execute is empty; cancel so living-update spam cannot re-enter. */
+	@Inject(method = "execute", at = @At("HEAD"), cancellable = true)
+	public void bvMistExecute(EntityPlayer player, CallbackInfo ci) {
+		ci.cancel();
+	}
 }

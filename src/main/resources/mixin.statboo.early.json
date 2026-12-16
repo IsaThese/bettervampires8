@@ -30,6 +30,7 @@
     "RenderPlayerWitcheryHandDebugMixin",
     "RenderPlayerWitcheryHandFixMixin",
     "ItemRendererWitcheryHandDebugMixin",
-    "RenderPlayerHandWitcheryDebugMixin"
+    "RenderPlayerHandWitcheryDebugMixin",
+    "BlockBushTaintFlowerMixin"
   ]
 }

@@ -14,9 +14,9 @@ import thaumcraft.common.tiles.TileCrucible;
 public abstract class TileCrucibleMixin {
 
 	@Inject(method = "spill", at = @At("HEAD"), cancellable = true, remap = false)
-	private void bvNoCrucibleSpillInTaintedLand(CallbackInfo ci) {
+	private void bvNoCrucibleFluxSpill(CallbackInfo ci) {
 		TileEntity te = (TileEntity) (Object) this;
-		if (ThaumcraftTaintHandler.isInTaintedLand(te.getWorldObj(), te.xCoord, te.zCoord)) {
+		if (ThaumcraftTaintHandler.shouldSuppressFluxSpill(te.getWorldObj(), te.xCoord, te.zCoord)) {
 			ci.cancel();
 		}
 	}

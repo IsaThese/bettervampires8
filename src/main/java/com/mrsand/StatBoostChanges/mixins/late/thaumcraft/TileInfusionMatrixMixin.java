@@ -24,10 +24,10 @@ public abstract class TileInfusionMatrixMixin {
 			),
 			remap = false
 	)
-	private boolean bvNoInfusionFluxSpillInTaintedLand(World world, int x, int y, int z, Block block, int meta, int flags) {
+	private boolean bvNoInfusionFluxSpill(World world, int x, int y, int z, Block block, int meta, int flags) {
 		if (block == ConfigBlocks.blockFluxGoo || block == ConfigBlocks.blockFluxGas) {
 			TileEntity te = (TileEntity) (Object) this;
-			if (ThaumcraftTaintHandler.isInTaintedLand(world, te.xCoord, te.zCoord)) {
+			if (ThaumcraftTaintHandler.shouldSuppressFluxSpill(world, te.xCoord, te.zCoord)) {
 				return false;
 			}
 		}

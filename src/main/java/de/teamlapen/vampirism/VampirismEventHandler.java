@@ -13,9 +13,13 @@ import de.teamlapen.vampirism.util.REFERENCE;
 import de.teamlapen.vampirism.util.VampireLordData;
 import de.teamlapen.vampirism.util.VersionChecker;
 import de.teamlapen.vampirism.villages.VillageVampireData;
+import net.minecraft.block.Block;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemDye;
+import net.minecraft.item.ItemHoe;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
@@ -36,6 +40,9 @@ public class VampirismEventHandler {
 			return;
 		ItemStack i = null;
 		if (e.action == Action.RIGHT_CLICK_BLOCK ){
+			if (tryTillCursedEarth(e)) {
+				return;
+			}
 			if(e.entityPlayer.isSneaking() &&e.world.getBlock(e.x, e.y, e.z).equals(ModBlocks.coffin)
 					&& (i = (e.entityPlayer).inventory.getCurrentItem()) != null && i.getItem() instanceof ItemDye) {
 				int color = i.getItemDamage();
@@ -53,6 +60,50 @@ public class VampirismEventHandler {
 				}
 			}
 		}
+	}
+
+	/** Hoe cursed earth into cursed farmland (vanilla farmland look). */
+	private static boolean tryTillCursedEarth(PlayerInteractEvent e) {
+		if (e.face != 1) {
+			return false;
+		}
+		EntityPlayer player = e.entityPlayer;
+		ItemStack stack = player.getCurrentEquippedItem();
+		if (stack == null || !isHoe(stack)) {
+			return false;
+		}
+		World world = e.world;
+		if (world.getBlock(e.x, e.y, e.z) != ModBlocks.cursedEarth) {
+			return false;
+		}
+		if (!world.isAirBlock(e.x, e.y + 1, e.z)) {
+			return false;
+		}
+		if (!player.canPlayerEdit(e.x, e.y, e.z, e.face, stack)
+				|| !player.canPlayerEdit(e.x, e.y + 1, e.z, e.face, stack)) {
+			return false;
+		}
+
+		world.playSoundEffect(e.x + 0.5D, e.y + 0.5D, e.z + 0.5D,
+				Block.soundTypeGravel.getStepResourcePath(),
+				(Block.soundTypeGravel.getVolume() + 1.0F) / 2.0F,
+				Block.soundTypeGravel.getPitch() * 0.8F);
+		world.setBlock(e.x, e.y, e.z, ModBlocks.cursedFarmland, 0, 3);
+
+		if (!player.capabilities.isCreativeMode) {
+			stack.damageItem(1, player);
+		}
+		e.useBlock = Result.DENY;
+		e.useItem = Result.DENY;
+		return true;
+	}
+
+	private static boolean isHoe(ItemStack stack) {
+		Item item = stack.getItem();
+		if (item instanceof ItemHoe) {
+			return true;
+		}
+		return item.getToolClasses(stack).contains("hoe");
 	}
 
 	@SubscribeEvent

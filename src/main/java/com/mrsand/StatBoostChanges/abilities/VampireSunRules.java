@@ -5,6 +5,7 @@ import org.apache.logging.log4j.Logger;
 
 import com.mrsand.StatBoostChanges.StatBoostConfig;
 import com.mrsand.StatBoostChanges.util.GeneralUtil;
+import com.mrsand.StatBoostChanges.util.LegendsUtil;
 import com.mrsand.StatBoostChanges.util.VampirismUtil;
 import com.tihyo.legends.legacy.LegacyHelper;
 import com.tihyo.legends.legacy.LegacyPower;
@@ -245,9 +246,9 @@ public final class VampireSunRules {
 			if ("morphBat".equals(name)) {
 				return true;
 			}
-			// Mist: night, under roof, or raining (same as canStartMist / pie InvisibilitySkill)
-			if ("morpMist".equals(name)) {
-				return canStartMist(player);
+			// Mist: demist anytime while misted (pie InvisibilitySkill); start needs canStartMist
+			if ("morpMist".equals(name) || "morphVampireMist".equals(name)) {
+				return LegendsUtil.isMist(player) || canStartMist(player);
 			}
 			return false;
 		} catch (Throwable t) {
@@ -268,6 +269,34 @@ public final class VampireSunRules {
 			case 6: return 7;
 			case 7: return 8;
 			default: return keyTag;
+		}
+	}
+
+	private static boolean isMistPowerName(String name) {
+		return "morpMist".equals(name) || "morphVampireMist".equals(name);
+	}
+
+	/**
+	 * {@code canUseKey(keyTag)} calls {@code canPerformAbility(player, keyTag)} with the
+	 * packet keyTag, not the ability slot. Mist may sit on a remapped slot (e.g. keyTag 3 →
+	 * slot 6), so check both the raw index and the mapped slot / findAbility slot.
+	 */
+	public static boolean isMistAbilityKey(EntityPlayer player, int keyOrSlot) {
+		if (player == null) return false;
+		try {
+			LegacyPower direct = LegacyHelper.getAbility(player, keyOrSlot);
+			if (direct != null && isMistPowerName(direct.getName())) return true;
+			int mapped = legendsAbilitySlotForKeyTag(keyOrSlot);
+			if (mapped != keyOrSlot) {
+				LegacyPower mappedPower = LegacyHelper.getAbility(player, mapped);
+				if (mappedPower != null && isMistPowerName(mappedPower.getName())) return true;
+			}
+			int mistSlot = LegacyHelper.findAbility(player, "morpMist");
+			if (mistSlot <= 0) mistSlot = LegacyHelper.findAbility(player, "morphVampireMist");
+			if (mistSlot <= 0) return false;
+			return keyOrSlot == mistSlot || mapped == mistSlot;
+		} catch (Throwable t) {
+			return false;
 		}
 	}
 

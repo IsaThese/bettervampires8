@@ -20,5 +20,9 @@ public enum PlayerKeys {
 	/** Hypnosis Mastery resource (replaces removed PlayerHelper hypnosis strength). */
 	HYPNOSIS_STRENGTH,
 	/** Post-coffin-leave: server owns leave-stand coords (synced via VExtendedPlayerPacket). */
-	LEAVE_STANDING
+	LEAVE_STANDING,
+	/** Vampire Lord warp darkness arc stage (0=follow, 1=spread). */
+	WARP_DARK_STAGE,
+	/** Vampire Lord warp darkness arc completed at least once. */
+	WARP_DARK_CYCLED
 }

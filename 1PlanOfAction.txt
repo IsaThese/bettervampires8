@@ -1,2 +1,57 @@
 level 9
 sleeping
+taint does no damage at all to nearby mobs if a vampire lord is present. Tentacles don't hurt anyone. (Still affects non-lord players).
+A tainted biome is the same or similar to ominous forest/vampire biome.
+Taint damage mechanic for the rod still works, but as a general vampire player it never happens.
+
+Require Forbidden Magic, Thaumcraft (include minus thaumcraft).
+Perhaps warp still happens but it is removed?
+Blood Rod disables need for op nodes?
+Normal mobs don't behave normally.
+Goggle of revealing buff for vampire players if in a tainted land. Regular tainted entities don't do anything.
+
+
+Fibrous taint
+tainted grass crusted taint
+tainted plant
+tainted soil
+fluid removed
+crusted taint stays (it kind of breaks blocks)
+
+
+In a radius of about 160 blocks or 10 chunks of the vampire lord:
+Taint spreads 4x as fast
+4x as fast for taint conversion into vampire forest 
+
+Taint converstion into frorest:
+For choosing a block to turn into a vampirism biome it first looks at the block the vampire lord is standing on or the edge of the vampire forest.
+If the lord is standing on tainted biome then that is what is first converted. 
+
+If not it tries to find the edge of the vampire forest to spread like a fluid rather than in sparse segments. 
+
+First it checks how much taint is left. It checks in a 3x3 chunk-based area based on biomes id of the chunk. If there is 5 or more vampirism biome blocks then it is succesful.
+
+But if the block is not connected to any tainted biome and is surrounded by 8 vampire forest tiles it successfully converts OR if the vampire lord is in the 9x9 area the conversion is successful.
+
+
+
+
+When it successfully converts:
+It makes 3x3 check
+First it looks for these blocks:
+Fibrous taint
+tainted grass 
+crusted taint
+tainted plant
+tainted soil
+flux fluid
+
+and ignores crusted taint
+
+If it find tainted plant it replaces with a vampire orchid or a poppy.
+
+For tainted grass or soil it is turned into cursed earth. This continues and checks for all grass and soil for 2blocks of this conversion (this applies to only one column of conversion).
+
+For the other blocks it is destroyed including the flux fluid.
+
+The darkness event from Thaumcraft also does not create vampirism biome blocks. It creates 10 tainted biome blocks at an edge of the biome that does not have this the same 6x6 range of 25 tainted blocks. They must all be placed together by each other (must not replace vampirism biome).

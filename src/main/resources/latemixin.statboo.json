@@ -78,8 +78,15 @@
       "thaumcraft.TileCrucibleMixin",
       "thaumcraft.TileInfusionMatrixMixin",
       "thaumcraft.BlockEssentiaReservoirMixin",
+      "thaumcraft.WarpEventsMixin",
+      "thaumcraft.CommandThaumcraftMixin",
+      "thaumcraft.PotionThaumarhiaMixin",
+      "thaumcraft.ItemResourceMixin",
 
       "forbiddenmagic.TaintedWandUpdateMixin",
+
+      "hqm.QuestTaskItemsDetectMixin",
+      "hqm.QuestTaskItemsMixin",
       
       "ShapeshiftMixin",
       "VampirePlayerMixin"

@@ -89,6 +89,10 @@ public class LateMixinsLoader implements ILateMixinLoader {
 			mixins.add("thaumcraft.TileCrucibleMixin");
 			mixins.add("thaumcraft.TileInfusionMatrixMixin");
 			mixins.add("thaumcraft.BlockEssentiaReservoirMixin");
+			mixins.add("thaumcraft.WarpEventsMixin");
+			mixins.add("thaumcraft.EventHandlerEntityMixin");
+			mixins.add("thaumcraft.CommandThaumcraftMixin");
+			mixins.add("thaumcraft.PotionThaumarhiaMixin");
 		}
 
 		if (loadedMods.contains("ForbiddenMagic")) {
@@ -97,6 +101,11 @@ public class LateMixinsLoader implements ILateMixinLoader {
 
 		if (loadedMods.contains("millenaire")) {
 			mixins.add("millenaire.RenderMillVillagerTextureMixin");
+		}
+
+		if (loadedMods.contains("HardcoreQuesting")) {
+			mixins.add("hqm.QuestTaskItemsDetectMixin");
+			mixins.add("hqm.QuestTaskItemsMixin");
 		}
 
 		return mixins;

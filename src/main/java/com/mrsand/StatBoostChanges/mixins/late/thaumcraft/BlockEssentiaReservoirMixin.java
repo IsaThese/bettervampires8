@@ -23,9 +23,9 @@ public abstract class BlockEssentiaReservoirMixin {
 			),
 			remap = false
 	)
-	private boolean bvNoReservoirFluxSpillInTaintedLand(World world, int x, int y, int z, Block block, int meta, int flags) {
+	private boolean bvNoReservoirFluxSpill(World world, int x, int y, int z, Block block, int meta, int flags) {
 		if ((block == ConfigBlocks.blockFluxGoo || block == ConfigBlocks.blockFluxGas)
-				&& ThaumcraftTaintHandler.isInTaintedLand(world, x, z)) {
+				&& ThaumcraftTaintHandler.shouldSuppressFluxSpill(world, x, z)) {
 			return false;
 		}
 		return world.setBlock(x, y, z, block, meta, flags);

@@ -87,6 +87,7 @@ public class VExtendedPlayer implements IExtendedEntityProperties {
 		case OTHERFORM:
 		case UNLOCKED_RESTORED_POWERS:
 		case LEAVE_STANDING:
+		case WARP_DARK_CYCLED:
 			return true;
 		default:
 			return false;

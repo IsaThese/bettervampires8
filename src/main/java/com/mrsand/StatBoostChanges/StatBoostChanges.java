@@ -28,6 +28,7 @@ import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.relauncher.Side;
@@ -130,6 +131,13 @@ public class StatBoostChanges {
 			com.emoniph.witchery.Witchery.Items.BLOOD_GOBLET.setMaxStackSize(64);
 		}
 		CoffinRecipeMerge.register();
+	}
+
+	@EventHandler
+	public void serverStarting(FMLServerStartingEvent event) {
+		if (Loader.isModLoaded("Thaumcraft")) {
+			event.registerServerCommand(new com.mrsand.StatBoostChanges.command.BvWarpCommand());
+		}
 	}
 }
 

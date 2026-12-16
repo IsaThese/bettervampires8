@@ -1,6 +1,7 @@
 package com.mrsand.StatBoostChanges.common.handlers;
 
 import com.mrsand.StatBoostChanges.util.GeneralUtil;
+import com.mrsand.StatBoostChanges.util.VampireForestGrowth;
 
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -51,6 +52,16 @@ public class ThaumcraftTaintHandler {
 		return biome.biomeName != null && biome.biomeName.toLowerCase().contains("taint");
 	}
 
+	/**
+	 * Suppress apparatus flux goo/gas spills in Tainted Land always, or in Vampire Forest
+	 * when a max-level Vampire Lord is within {@link VampireForestGrowth#FOREST_CONVERSION_RADIUS}.
+	 */
+	public static boolean shouldSuppressFluxSpill(World world, int x, int z) {
+		if (isInTaintedLand(world, x, z)) return true;
+		return VampireForestGrowth.isVampireForestAt(world, x, z)
+				&& VampireForestGrowth.hasMaxLevelLordNearBlock(world, x, z);
+	}
+
 	private static boolean isTaintedMob(Entity entity) {
 		return entity != null && TAINTED_MOB_CLASS != null && TAINTED_MOB_CLASS.isInstance(entity);
 	}
@@ -96,7 +107,17 @@ public class ThaumcraftTaintHandler {
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void onSetAttackTarget(LivingSetAttackTargetEvent event) {
-		if (event.target == null || !isTaintedMob(event.entityLiving)) return;
+		if (event.target == null) return;
+		// Thralled Eldritch Guardians never target their Vampire Lord controller.
+		if (event.entityLiving instanceof net.minecraft.entity.EntityLiving
+				&& event.target instanceof EntityPlayer
+				&& event.entityLiving.getClass().getName().contains("EntityEldritchGuardian")
+				&& com.mrsand.StatBoostChanges.util.WitcheryUtil.isThralledBy(
+						(net.minecraft.entity.EntityLiving) event.entityLiving, (EntityPlayer) event.target)) {
+			clearMobTargets(event.entityLiving);
+			return;
+		}
+		if (!isTaintedMob(event.entityLiving)) return;
 		if (isLordNearby(event.entityLiving)) {
 			clearMobTargets(event.entityLiving);
 		}
@@ -107,12 +128,14 @@ public class ThaumcraftTaintHandler {
 		EntityLivingBase entity = event.entityLiving;
 		if (entity == null || entity.worldObj == null || entity.worldObj.isRemote) return;
 		if (entity instanceof EntityPlayer && GeneralUtil.isVampire((EntityPlayer) entity)) {
+			EntityPlayer player = (EntityPlayer) entity;
 			if (Config.potionTaintPoisonID > 0 && entity.isPotionActive(Config.potionTaintPoisonID)) {
 				entity.removePotionEffect(Config.potionTaintPoisonID);
 			}
 			if (Config.potionVisExhaustID > 0 && entity.isPotionActive(Config.potionVisExhaustID)) {
 				entity.removePotionEffect(Config.potionVisExhaustID);
 			}
+			VampireForestGrowth.tickPassiveNearLord(player);
 			return;
 		}
 		if (!isTaintedMob(entity)) return;

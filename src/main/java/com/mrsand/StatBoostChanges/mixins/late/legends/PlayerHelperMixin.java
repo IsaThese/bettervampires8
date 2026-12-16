@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.mrsand.StatBoostChanges.abilities.VampireSunRules;
 import com.mrsand.StatBoostChanges.util.CoffinSleepUtil;
 import com.mrsand.StatBoostChanges.util.LegendsAbilityBridge;
 import com.mrsand.StatBoostChanges.util.VampireBloodChannels;
@@ -76,7 +77,10 @@ public abstract class PlayerHelperMixin {
 		}
 	}
 
-	/** Allow other ability keys while Transvection hover is active. */
+	/**
+	 * Allow other ability keys while Transvection hover is active.
+	 * Allow the mist key itself while misted so indefinite mist can demist (other keys stay blocked).
+	 */
 	@Redirect(
 			method = "canPerformAbility",
 			at = @At(
@@ -84,9 +88,14 @@ public abstract class PlayerHelperMixin {
 					target = "Lcom/tihyo/legends/management/properties/LegendsProperties;get(Lnet/minecraft/entity/Entity;)Ljava/lang/Object;"
 			)
 	)
-	private static Object bvIgnoreTransvectionBusy(LegendsProperties props, Entity entity) {
+	private static Object bvIgnoreTransvectionBusy(LegendsProperties props, Entity entity,
+			EntityPlayer player, int key) {
 		if (props == LegendsProperties.TRANSVECTION) {
 			return Boolean.FALSE;
+		}
+		if (props == LegendsProperties.MIST_FORM && player != null
+				&& VampireSunRules.isMistAbilityKey(player, key)) {
+			return Integer.valueOf(0);
 		}
 		return props.get(entity);
 	}

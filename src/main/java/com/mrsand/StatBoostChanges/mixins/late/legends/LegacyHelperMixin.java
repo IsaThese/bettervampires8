@@ -72,6 +72,8 @@ public abstract class LegacyHelperMixin {
 	/**
 	 * TRANSVECTION hover must not report as "using an ability" (any form).
 	 * Flight and speed pulses are not checked by {@code isUsingAbility}.
+	 * MIST_FORM must not busy-block either — indefinite mist exit needs mist keyPressed;
+	 * other keys stay blocked via {@code PlayerHelper.canPerformAbility}.
 	 */
 	@Redirect(
 			method = "isUsingAbility",
@@ -83,6 +85,9 @@ public abstract class LegacyHelperMixin {
 	private static Object bvIgnoreFormMovementBusy(LegendsProperties props, Entity entity) {
 		if (props == LegendsProperties.TRANSVECTION) {
 			return Boolean.FALSE;
+		}
+		if (props == LegendsProperties.MIST_FORM) {
+			return Integer.valueOf(0);
 		}
 		return props.get(entity);
 	}

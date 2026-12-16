@@ -27,6 +27,7 @@ public class ModBlocks {
 	public final static BlockBloodAltar4 bloodAltar4 = new BlockBloodAltar4();
 	public final static BlockBloodAltar4Tip bloodAltar4Tip = new BlockBloodAltar4Tip();
 	public final static BlockCursedEarth cursedEarth = new BlockCursedEarth();
+	public final static BlockCursedFarmland cursedFarmland = new BlockCursedFarmland();
 	public final static BlockChurchAltar churchAltar = new BlockChurchAltar();
 	public final static BlockCoffin coffin = new BlockCoffin();
 	public final static BlockTemplateGenerator templateGenerator = new BlockTemplateGenerator();
@@ -55,6 +56,7 @@ public class ModBlocks {
 		GameRegistry.registerBlock(bloodAltar4, ItemBlock.class, BlockBloodAltar4.name);
 		GameRegistry.registerBlock(bloodAltar4Tip, ItemBlock.class, BlockBloodAltar4Tip.name);
 		GameRegistry.registerBlock(cursedEarth, BlockCursedEarth.name);
+		GameRegistry.registerBlock(cursedFarmland, BlockCursedFarmland.name);
 		GameRegistry.registerBlock(churchAltar, BlockChurchAltar.name);
 		GameRegistry.registerBlock(coffin, BlockCoffin.name);
 		GameRegistry.registerBlock(castleBlock, ItemMetaBlock.class,BlockCastle.name);

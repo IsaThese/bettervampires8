@@ -182,6 +182,27 @@ public class StatBoostConfig {
 	/** True/Demonic form punch heal as fraction of max HP (replaces 2% blood). */
 	public static float formHitHealPercent = 0.02F;
 
+	/**
+	 * Columns of Tainted Land converted to Vampire Forest per second near a max-level
+	 * Vampire Lord (before rate multiplier). {@code 0} disables passive conversion
+	 * (warp darkness-spread still works).
+	 */
+	public static int vampireBiomeSpreadColumnsPerSecond = 4;
+	/**
+	 * Multiplier applied to {@link #vampireBiomeSpreadColumnsPerSecond} (e.g. 15 for fast testing).
+	 * Effective columns/sec = columns × multiplier.
+	 */
+	public static int vampireBiomeSpreadRateMultiplier = 15;
+	/**
+	 * Vampire Lord remapped warp check interval in ticks. {@code 0} disables custom ticks
+	 * (stock TC ~2000 is still cancelled for lords). Default 100 (~5s) for fast stage testing.
+	 */
+	public static int vampireLordWarpCheckIntervalTicks = 100;
+	/**
+	 * When true, each interval that passes the warp/counter gate always procs (skips sqrt chance).
+	 */
+	public static boolean vampireLordWarpForceProc = true;
+
 	public static void load(File configFile) {
 		config = new Configuration(configFile);
 		sync();
@@ -391,6 +412,36 @@ public class StatBoostConfig {
 		if (drainLatchBloodFraction < 0.0F) drainLatchBloodFraction = 0.0F;
 		if (wrathLatchBloodFraction < 0.0F) wrathLatchBloodFraction = 0.0F;
 		if (formHitHealPercent < 0.0F) formHitHealPercent = 0.0F;
+
+		vampireBiomeSpreadColumnsPerSecond = config.getInt(
+				"vampireBiomeSpreadColumnsPerSecond",
+				"thaumcraft",
+				4,
+				0,
+				256,
+				"Base columns/sec of Tainted Land → Vampire Forest near a max-level Vampire Lord (before rate multiplier). 0 = passive off; warp darkness-spread burst still works.");
+		vampireBiomeSpreadRateMultiplier = config.getInt(
+				"vampireBiomeSpreadRateMultiplier",
+				"thaumcraft",
+				15,
+				1,
+				64,
+				"Shared speed knob near a max-level Vampire Lord: multiplies forest conversion (columns × this) AND Thaumcraft taint biome spread chance (bound / this). Default 15 for testing; use ~4 for normal play.");
+		vampireLordWarpCheckIntervalTicks = config.getInt(
+				"vampireLordWarpCheckIntervalTicks",
+				"thaumcraft",
+				100,
+				0,
+				20000,
+				"Vampire Lord remapped warp check interval (ticks). 0=off (lords get no auto remaps). Stock TC was ~2000. Default 100 for fast stage testing; use 2000 for stock-like pacing.");
+		if (vampireLordWarpCheckIntervalTicks > 0 && vampireLordWarpCheckIntervalTicks < 20) {
+			vampireLordWarpCheckIntervalTicks = 20;
+		}
+		vampireLordWarpForceProc = config.getBoolean(
+				"vampireLordWarpForceProc",
+				"thaumcraft",
+				true,
+				"When true, Vampire Lord warp checks skip the sqrt(counter) chance roll and always apply an outcome when warp/counter allow. Default true for testing.");
 
 		// Mist speeds: tune field defaults above for now (skip .cfg override).
 //		mistHorizontalSpeed = config.get(
