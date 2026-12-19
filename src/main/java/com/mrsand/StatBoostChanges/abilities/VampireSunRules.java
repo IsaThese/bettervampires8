@@ -187,6 +187,16 @@ public final class VampireSunRules {
 	}
 
 	/**
+	 * Transvection uses the same calendar-day gate as bat form.
+	 * Vampire / ominous woods count as night via {@link #isDaytime}, so lords
+	 * and regular vampires may still hover there during the day.
+	 * Other dimensions stay allowed when {@link StatBoostConfig#daylightOnlyAffectsOverworld}.
+	 */
+	public static boolean transvectionBlocked(EntityPlayer player) {
+		return batFormBlocked(player);
+	}
+
+	/**
 	 * Hide vampire cape/coat apparel. Same calendar gate as bat form:
 	 * overworld day outside vampire/ominous woods → hide; night, sun-safe biome,
 	 * or other dimensions (bat allowed) → show. Not true-sunlight exposure.

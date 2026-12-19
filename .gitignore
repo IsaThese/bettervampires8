@@ -167,9 +167,13 @@ tmp_legends_decomp/
 tmp_orespawn/
 tmp_*.txt
 *.javap.txt
+debug-*.log
 
 # Accidental extracted/class dumps at repo root (not source; real code is under src/)
 /com/
+# Extracted dependency lang/assets from jar research (mod assets live in src/main/resources)
+/assets/
+/morph/
 
 # Built jars stay out of git. Dependency jars in lib/ are tracked with Git LFS (private repo).
 *.jar

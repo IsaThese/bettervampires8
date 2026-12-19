@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.mrsand.StatBoostChanges.util.CoffinSleepUtil;
 import com.mrsand.StatBoostChanges.util.GeneralUtil;
 import com.tihyo.legends.management.PlayerHelper;
+import com.tihyo.legends.management.properties.LegendsProperties;
 
 import cpw.mods.fml.common.Loader;
 import net.minecraft.entity.player.EntityPlayer;
@@ -48,6 +49,30 @@ public abstract class EntityPlayerMixin {
 				cir.setReturnValue(Boolean.TRUE);
 			}
 		} catch (Throwable ignored) {
+		}
+	}
+
+	/**
+	 * Grounded transvection stays on, but Space must not jump.
+	 * {@code jump} (srg {@code func_70664_aZ}). Double-tap still reads the key.
+	 */
+	@Inject(method = "func_70664_aZ", at = @At("HEAD"), cancellable = true)
+	private void bvBlockGroundedTransvectionJump(CallbackInfo ci) {
+		EntityPlayer player = (EntityPlayer) (Object) this;
+		boolean tvOn = false;
+		try {
+			Object tv = LegendsProperties.TRANSVECTION.get(player);
+			tvOn = tv instanceof Boolean && ((Boolean) tv).booleanValue();
+		} catch (Throwable ignored) {
+		}
+		boolean suppressTap = com.mrsand.StatBoostChanges.util.TransvectionJumpGate.shouldSuppressJump();
+		if (suppressTap) {
+			ci.cancel();
+			return;
+		}
+		if (!player.onGround || !Loader.isModLoaded("legends")) return;
+		if (tvOn) {
+			ci.cancel();
 		}
 	}
 

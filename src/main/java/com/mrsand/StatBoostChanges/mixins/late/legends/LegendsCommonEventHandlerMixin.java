@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.Slice;
 
 import com.mrsand.StatBoostChanges.util.CoffinSleepUtil;
 import com.mrsand.StatBoostChanges.util.LegendsUtil;
+import com.mrsand.StatBoostChanges.util.TransvectionJumpGate;
 import com.tihyo.legends.handlers.LegendsCommonEventHandler;
 import com.tihyo.legends.management.properties.LegendsProperties;
 
@@ -94,6 +95,38 @@ public abstract class LegendsCommonEventHandlerMixin {
 	)
 	private boolean bvIsLyingIgnoreCoffinForCrawl(EntityPlayer player) {
 		return CoffinSleepUtil.isLyingIgnoringCoffin(player);
+	}
+
+	/**
+	 * Legends jump/double-jump/leap lives in {@code onAbilities}, not {@code onPlayerUpdate}.
+	 * Hold-Space boost uses {@code Keyboard.isKeyDown(57)}; the leap uses jump {@code isPressed}.
+	 */
+	@Redirect(
+			method = "onAbilities",
+			at = @At(value = "INVOKE", target = "Lorg/lwjgl/input/Keyboard;isKeyDown(I)Z")
+	)
+	private boolean bvBlockLegendsSpaceJumpDuringTap(int key) {
+		if (key == 57 && TransvectionJumpGate.shouldSuppressJump()) {
+			return false;
+		}
+		return org.lwjgl.input.Keyboard.isKeyDown(key);
+	}
+
+	@Redirect(
+			method = "onAbilities",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/settings/KeyBinding;func_151468_f()Z"
+			)
+	)
+	private boolean bvBlockLegendsJumpPressDuringTap(net.minecraft.client.settings.KeyBinding binding) {
+		if (TransvectionJumpGate.shouldSuppressJump()) {
+			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+			if (mc != null && mc.gameSettings != null && binding == mc.gameSettings.keyBindJump) {
+				return false;
+			}
+		}
+		return binding.isPressed();
 	}
 
 	/**

@@ -15,6 +15,14 @@ import net.minecraft.entity.player.EntityPlayer;
 @Mixin(value = PowersHandler.class, remap = false)
 public abstract class PowersHandlerMixin {
 
+	@Inject(method = "transvection", at = @At("HEAD"), cancellable = true)
+	private static void bvGateTransvectionStart(EntityPlayer player, boolean flag, CallbackInfo ci) {
+		if (!flag) return;
+		if (!com.mrsand.StatBoostChanges.util.LegendsUtil.canStartTransvection(player)) {
+			ci.cancel();
+		}
+	}
+
 	@Inject(method = "bloodVision", at = @At("HEAD"), cancellable = true)
 	private static void bloodVisionChangeForm(EntityPlayer player, boolean flag, CallbackInfo ci) {
 		ci.cancel();

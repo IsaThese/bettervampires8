@@ -21,9 +21,15 @@ public abstract class LegacyPowerTransvectionMixin {
 
 	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
 	private void bvToggleOffHumanoidHover(EntityPlayer player, CallbackInfo ci) {
-		if (!LegendsUtil.isHumanoidKeyedTransvectionHover(player)) return;
-		PowersHandler.transvection(player, false);
-		ci.cancel();
+		if (LegendsUtil.isHumanoidTransvectionActive(player)) {
+			LegendsUtil.clearTransvection(player);
+			ci.cancel();
+			return;
+		}
+		// Toggle-off stays allowed. New hover is refused in bat form, mist, or calendar daytime.
+		if (!LegendsUtil.canStartTransvection(player)) {
+			ci.cancel();
+		}
 	}
 
 	@Inject(method = "getDescription", at = @At("HEAD"), cancellable = true)

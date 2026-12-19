@@ -40,6 +40,7 @@ public class LegendsUtil {
 	public static void ifMorphedTurnHuman(EntityPlayer player) {
 		if (MorphHelper.isMorphed(player)) {
 			boolean wasBat = MorphHelper.isBat(player);
+			boolean wasTrueForm = MorphHelper.isDraculaTrueForm(player);
 			if (wasBat) {
 				MorphHelper.morph(player, MorphRegistry.bat);
 				// Eject deferred to tick — hitbox is still bat-sized this tick.
@@ -48,8 +49,13 @@ public class LegendsUtil {
 				MorphHelper.morph(player, MorphRegistry.wolf);
 			} else if (MorphHelper.isVampireBeast(player)) {
 				MorphHelper.morph(player, MorphRegistry.vampireBeast);
-			} else if (MorphHelper.isDraculaTrueForm(player)) {
+			} else if (wasTrueForm) {
 				MorphHelper.morph(player, MorphRegistry.draculaTrueForm);
+			}
+			if (wasBat) {
+				startAirborneTransvectionAfterForm(player);
+			} else if (wasTrueForm) {
+				finishTrueFormTransvection(player);
 			}
 		}
 	}
@@ -124,6 +130,17 @@ public class LegendsUtil {
 		if (!Loader.isModLoaded("legends") || player == null) return;
 		if (!VampireSunRules.canStartMist(player)) return;
 		PowersHandler.mistForm(player, duration);
+		clearTransvection(player);
+	}
+
+	/**
+	 * Low-blood emergency mist. Skips {@link VampireSunRules#canStartMist} so the
+	 * existing fallback still fires, and drops hover once.
+	 */
+	private static void activateEmergencyMistForm(EntityPlayer player, int duration) {
+		if (!Loader.isModLoaded("legends") || player == null) return;
+		PowersHandler.mistForm(player, duration);
+		clearTransvection(player);
 	}
 
 	/**
@@ -134,6 +151,7 @@ public class LegendsUtil {
 		if (!VampireSunRules.canStartMist(player)) return;
 		cancelMistDemist(player);
 		LegendsAbilityBridge.setMistFormIndefinite(player);
+		clearTransvection(player);
 	}
 
 	public static void clearMistForm(EntityPlayer player) {
@@ -141,6 +159,7 @@ public class LegendsUtil {
 		cancelMistDemist(player);
 		if (isMist(player)) {
 			LegendsAbilityBridge.clearMistForm(player);
+			startAirborneTransvectionAfterForm(player);
 		}
 	}
 
@@ -178,6 +197,7 @@ public class LegendsUtil {
 			cancelMistDemist(player);
 			LegendsAbilityBridge.clearMistForm(player);
 			applyMistKeyCooldownAfterDemist(player);
+			startAirborneTransvectionAfterForm(player);
 			return;
 		}
 		player.getEntityData().setInteger(NBT_MIST_DEMIST_TICKS, t);
@@ -247,6 +267,7 @@ public class LegendsUtil {
 		if (transform) {
 			if (MorphHelper.isBat(player)) {
 				BatFormDebug.log(player, "morphBat(true)", "already");
+				clearTransvection(player);
 				return true;
 			}
 			// toggleBatForm enters; do not require isBat() this tick (Legends sync lag).
@@ -259,6 +280,7 @@ public class LegendsUtil {
 			playBatTakeoff(player);
 			markBatFormForEject(player);
 			MorphHelper.morph(player, MorphRegistry.bat);
+			startAirborneTransvectionAfterForm(player);
 		}
 		return true;
 	}
@@ -324,6 +346,7 @@ public class LegendsUtil {
 		SuspicionUtil.checkForSuspicionWitnesses(player, 5000, 12.0D);
 		MorphHelper.morph(player, MorphRegistry.bat);
 		markBatFormActive(player);
+		clearTransvection(player);
 		BatFormDebug.log(player, "enter", "ok");
 		return true;
 	}
@@ -383,10 +406,7 @@ public class LegendsUtil {
 			}
 		} else {
 			ifMorphedTurnHuman(player);
-			if (!player.worldObj.isRemote && player.getEntityData().getBoolean("bvTrueFormTransvection")) {
-				PowersHandler.transvection(player, false);
-				player.getEntityData().removeTag("bvTrueFormTransvection");
-			}
+			finishTrueFormTransvection(player);
 		}
 	}
 
@@ -400,21 +420,56 @@ public class LegendsUtil {
 	}
 
 	public static void clearTrueFormTransvection(EntityPlayer player) {
+		finishTrueFormTransvection(player);
+	}
+
+	/**
+	 * Leaving True Form: keep hover only if already airborne and Transvection is allowed.
+	 * On the ground, drop the True Form auto-hover so they do not start floating.
+	 */
+	public static void finishTrueFormTransvection(EntityPlayer player) {
 		if (player == null || player.worldObj == null || player.worldObj.isRemote) return;
-		if (player.getEntityData().getBoolean("bvTrueFormTransvection")) {
-			PowersHandler.transvection(player, false);
-			player.getEntityData().removeTag("bvTrueFormTransvection");
-		}
+		boolean tagged = player.getEntityData().getBoolean("bvTrueFormTransvection");
+		player.getEntityData().removeTag("bvTrueFormTransvection");
+		if (!tagged && !isTransvectionOn(player)) return;
+		if (startAirborneTransvectionAfterForm(player)) return;
+		PowersHandler.transvection(player, false);
 		player.getEntityData().removeTag(NBT_DOUBLE_JUMP_TRANSVECTION);
 	}
 
 	/**
-	 * Drop active Transvection hover when sun/day weakness blocks powers
-	 * (toggle-on already gated; this clears hover that was started earlier).
+	 * After bat, True Form, or mist: hover only if already in the air and Transvection is learned.
+	 * @return true if hover was started or kept
 	 */
-	public static void clearTransvectionIfSunBlocked(EntityPlayer player) {
+	public static boolean startAirborneTransvectionAfterForm(EntityPlayer player) {
+		if (!Loader.isModLoaded("legends") || player == null || player.worldObj == null) return false;
+		if (player.worldObj.isRemote) return false;
+		if (player.onGround) return false;
+		if (!hasLearnedTransvection(player) || !canStartTransvection(player)) return false;
+		PowersHandler.transvection(player, true);
+		player.getEntityData().setBoolean(NBT_DOUBLE_JUMP_TRANSVECTION, true);
+		stripDoubleJumpDuringTransvection(player);
+		return true;
+	}
+
+	public static boolean isTransvectionOn(EntityPlayer player) {
+		if (!Loader.isModLoaded("legends") || player == null) return false;
+		Object tv = LegendsProperties.TRANSVECTION.get(player);
+		return tv instanceof Boolean && ((Boolean) tv).booleanValue();
+	}
+
+	/** Humanoid transvection, including keyed, double-tap, and form-exit hover. Not True Form. */
+	public static boolean isHumanoidTransvectionActive(EntityPlayer player) {
+		if (!isTransvectionOn(player)) return false;
+		if (MorphHelper.isDraculaTrueForm(player)) return false;
+		if (player.getEntityData().getBoolean("bvTrueFormTransvection")) return false;
+		return true;
+	}
+
+	/** Drop hover and the True Form / double-jump tags. Safe on client or server. */
+	public static void clearTransvection(EntityPlayer player) {
 		if (!Loader.isModLoaded("legends") || player == null || player.worldObj == null) return;
-		if (!VampireSunRules.generalPowersBlocked(player)) return;
+		if (player.worldObj.isRemote) return;
 		Object tv = LegendsProperties.TRANSVECTION.get(player);
 		boolean active = tv instanceof Boolean && ((Boolean) tv).booleanValue();
 		boolean tagged = player.getEntityData().getBoolean("bvTrueFormTransvection")
@@ -423,6 +478,24 @@ public class LegendsUtil {
 		PowersHandler.transvection(player, false);
 		player.getEntityData().removeTag("bvTrueFormTransvection");
 		player.getEntityData().removeTag(NBT_DOUBLE_JUMP_TRANSVECTION);
+	}
+
+	/**
+	 * Drop active Transvection hover during calendar daytime
+	 * (vampire / ominous woods count as night). Toggle-on uses the same gate.
+	 */
+	public static void clearTransvectionIfSunBlocked(EntityPlayer player) {
+		if (!Loader.isModLoaded("legends") || player == null || player.worldObj == null) return;
+		if (!VampireSunRules.transvectionBlocked(player)) return;
+		clearTransvection(player);
+	}
+
+	/** True when hover may be turned on: not bat, not mist, not calendar daytime. */
+	public static boolean canStartTransvection(EntityPlayer player) {
+		if (player == null) return false;
+		if (MorphHelper.isBat(player) || isMist(player)) return false;
+		if (VampireSunRules.transvectionBlocked(player)) return false;
+		return true;
 	}
 
 	public static final String NBT_DOUBLE_JUMP_TRANSVECTION = "bvDoubleJumpTransvection";
@@ -470,9 +543,8 @@ public class LegendsUtil {
 		if (!Loader.isModLoaded("legends") || player == null || player.worldObj == null) return;
 		if (player.worldObj.isRemote) return;
 		if (!isDoubleJumpTransvectionHover(player)) return;
-		if (VampireSunRules.generalPowersBlocked(player)) {
-			PowersHandler.transvection(player, false);
-			player.getEntityData().removeTag(NBT_DOUBLE_JUMP_TRANSVECTION);
+		if (!canStartTransvection(player)) {
+			clearTransvection(player);
 			return;
 		}
 		PowersHandler.transvection(player, true);
@@ -522,7 +594,7 @@ public class LegendsUtil {
 			return;
 		}
 
-		if (VampireSunRules.generalPowersBlocked(player)) return;
+		if (!canStartTransvection(player)) return;
 		if (LegacyHelper.getLegacyClass(player) != null
 				&& LegacyHelper.getLegacyClass(player).getWeaknesses(player)) {
 			return;
@@ -684,6 +756,8 @@ public class LegendsUtil {
 		}
 
 		MorphHelper.morph(player, MorphRegistry.bat);
+		markBatFormActive(player);
+		clearTransvection(player);
 		playBatTakeoff(player);
 		// isBat() can lag a tick after morph; treat successful morph call as success
 		return true;
@@ -796,7 +870,7 @@ public class LegendsUtil {
 			}
 			if (LegacyHelper.findAbility(player, "morpMist") != 0
 					|| LegacyHelper.findAbility(player, "morphVampireMist") != 0) {
-				PowersHandler.mistForm(player, 12);
+				activateEmergencyMistForm(player, 12);
 			}
 			player.addChatComponentMessage(
 					new ChatComponentText("You are extremely thirsty.")
@@ -824,7 +898,7 @@ public class LegendsUtil {
 			}
 			if (LegacyHelper.findAbility(player, "morpMist") != 0
 					|| LegacyHelper.findAbility(player, "morphVampireMist") != 0) {
-				PowersHandler.mistForm(player, 12);
+				activateEmergencyMistForm(player, 12);
 			}
 			player.addChatComponentMessage(
 					new ChatComponentText("You are extremely thirsty.")
@@ -880,7 +954,7 @@ public class LegendsUtil {
 					|| LegacyHelper.findAbility(player, "morphVampireMist") != 0) {
 				vPlayer.setBoolean(PlayerKeys.IS_VULNERABLE, true);
 				vPlayer.syncClient();
-				PowersHandler.mistForm(player, 12);
+				activateEmergencyMistForm(player, 12);
 			}
 		}
 		return false;

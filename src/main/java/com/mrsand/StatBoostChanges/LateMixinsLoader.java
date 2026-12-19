@@ -49,6 +49,7 @@ public class LateMixinsLoader implements ILateMixinLoader {
 			mixins.add("legends.LegendsHelperGetTargetNameMixin");
 			mixins.add("legends.LegacyHelperMixin");
 			mixins.add("legends.LegacyPowerFormAbilityMixin");
+			mixins.add("legends.LegacyPowerTransvectionMixin");
 			mixins.add("legends.ModelDraculaMixin");
 			mixins.add("legends.ModelVampireTeethMixin");
 			mixins.add("legends.MorphBatMixin");

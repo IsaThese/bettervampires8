@@ -206,6 +206,8 @@ public class LegendsEventHandler {
 		// After gravity/movement: undo bat-cast sink while Transvection should hold.
 		if (event.phase == Phase.END && Loader.isModLoaded("legends")) {
 			PhysicsUtil.tickTransvectionBatHoverEnd(player);
+			PhysicsUtil.clampHumanoidTransvectionSpeed(player);
+			PhysicsUtil.tickTransvectionGroundClearanceAfterMove(player);
 		}
 
 		if (event.side == Side.SERVER && event.phase == Phase.START && !player.worldObj.isRemote) {
@@ -318,6 +320,8 @@ public class LegendsEventHandler {
 		if (!Loader.isModLoaded("legends")) return;
 		// After Horror Transvection flight: sneak+jump holds altitude for horizontal-only move.
 		PhysicsUtil.tickTransvectionAltitudeLock(player);
+		// After Horror motion: stop the upcoming move from landing or clipping into the floor.
+		PhysicsUtil.tickTransvectionGroundClearanceBeforeMove(player);
 		// Bat Slam/Storm skip Horror hover / override levitation — keep altitude while TV on.
 		PhysicsUtil.tickTransvectionDuringBatAbilities(player);
 		// Humanoid keyed hover: clear if Transvection is no longer on a hotbar key.

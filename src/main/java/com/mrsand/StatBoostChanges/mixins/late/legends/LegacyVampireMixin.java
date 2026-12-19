@@ -145,6 +145,9 @@ public abstract class LegacyVampireMixin {
 			com.mrsand.StatBoostChanges.util.BatFormDebug.log(player, "forceClear", "daytime");
 			LegendsUtil.ifMorphedTurnHuman(player);
 		}
+		// Hover drops for every vampire on calendar daytime
+		// (vampire / ominous woods still count as night).
+		LegendsUtil.clearTransvectionIfSunBlocked(player);
 
 		if (weak) {
 			if (VampireSunRules.shouldForceClearForms(player)) {
@@ -156,8 +159,6 @@ public abstract class LegacyVampireMixin {
 				if (LegendsAbilityBridge.isBloodLust(player)) {
 					LegendsAbilityBridge.clearBloodLust(player);
 				}
-				// Hover must drop in day/sun — toggle-on alone left existing TV active.
-				LegendsUtil.clearTransvectionIfSunBlocked(player);
 			}
 			if (VampireSunRules.shouldForceClearMist(player) && LegendsAbilityBridge.isMist(player)) {
 				LegendsUtil.clearMistForm(player);
@@ -194,8 +195,7 @@ public abstract class LegacyVampireMixin {
 			PowersHandler.transvection(player, true);
 			player.getEntityData().setBoolean(tfTransvectionTag, true);
 		} else if (player.getEntityData().getBoolean(tfTransvectionTag)) {
-			PowersHandler.transvection(player, false);
-			player.getEntityData().removeTag(tfTransvectionTag);
+			LegendsUtil.finishTrueFormTransvection(player);
 		}
 
 		if (!MorphHelper.isMorphed(player)) {

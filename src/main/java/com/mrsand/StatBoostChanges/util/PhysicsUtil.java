@@ -266,6 +266,39 @@ public class PhysicsUtil {
 	}
 
 	/**
+	 * Unmorphed airborne humanoid transvection. True Form and other morphs stay stock.
+	 * Grounded players walk normally even while transvection stays on.
+	 */
+	public static boolean isHumanoidTransvectionHover(EntityPlayer player) {
+		if (player == null || !Loader.isModLoaded("legends")) return false;
+		if (player.onGround) return false;
+		if (player.capabilities != null && player.capabilities.isFlying) return false;
+		try {
+			if (com.tihyo.legends.morph.MorphHelper.isMorphed(player)
+					|| com.tihyo.legends.morph.MorphHelper.isDraculaTrueForm(player)) {
+				return false;
+			}
+			Object tv = LegendsProperties.TRANSVECTION.get(player);
+			return tv instanceof Boolean && ((Boolean) tv).booleanValue();
+		} catch (Throwable ignored) {
+			return false;
+		}
+	}
+
+	/** Cap humanoid hover motion to {@code humanoidTransvectionHoverSpeed}. */
+	public static void clampHumanoidTransvectionSpeed(EntityPlayer player) {
+		if (!isHumanoidTransvectionHover(player)) return;
+		double max = StatBoostConfig.humanoidTransvectionHoverSpeed;
+		if (max < 0.0D) max = 0.0D;
+		double horiz = Math.sqrt(player.motionX * player.motionX + player.motionZ * player.motionZ);
+		if (horiz > max && horiz > 1.0E-12D) {
+			double scale = max / horiz;
+			player.motionX *= scale;
+			player.motionZ *= scale;
+		}
+	}
+
+	/**
 	 * Transvection: sneak alone sinks, jump alone rises. Sneak+jump locks altitude
 	 * so only horizontal movement remains (Legends skips hover lock while sneaking).
 	 */
@@ -277,6 +310,98 @@ public class PhysicsUtil {
 		if (player.isSneaking() && player.isJumping) {
 			player.motionY = 0.0D;
 		}
+	}
+
+	/**
+	 * LivingUpdate, before vanilla travel: if the next move would put the feet
+	 * inside {@code transvectionGroundClearance}, stop the descent.
+	 * Also lift immediately when already too close or inside the floor.
+	 */
+	public static void tickTransvectionGroundClearanceBeforeMove(EntityPlayer player) {
+		applyTransvectionGroundClearance(player, true);
+	}
+
+	/**
+	 * PlayerTick END, after movement: snap back up if travel still left the
+	 * player on or inside the floor.
+	 */
+	public static void tickTransvectionGroundClearanceAfterMove(EntityPlayer player) {
+		applyTransvectionGroundClearance(player, false);
+	}
+
+	private static void applyTransvectionGroundClearance(EntityPlayer player, boolean predictNextMove) {
+		if (player == null || player.worldObj == null || player.boundingBox == null) return;
+		if (!Loader.isModLoaded("legends")) return;
+		double clearance = StatBoostConfig.transvectionGroundClearance;
+		if (clearance <= 0.0D) return;
+		if (player.capabilities != null && player.capabilities.isFlying) return;
+		try {
+			Object tv = LegendsProperties.TRANSVECTION.get(player);
+			if (!(tv instanceof Boolean) || !((Boolean) tv).booleanValue()) return;
+		} catch (Throwable ignored) {
+			return;
+		}
+
+		double surface = findTransvectionGroundSurface(player);
+		if (Double.isNaN(surface)) return;
+
+		double feet = player.boundingBox.minY;
+		double minFeet = surface + clearance;
+		double nextFeet = predictNextMove ? feet + player.motionY : feet;
+		if (feet + 1.0E-4D >= minFeet && nextFeet + 1.0E-4D >= minFeet) {
+			if (player.onGround && feet < minFeet + 0.05D) {
+				player.onGround = false;
+			}
+			return;
+		}
+
+		if (predictNextMove && feet + 1.0E-4D >= minFeet && player.motionY < 0.0D) {
+			player.motionY = minFeet - feet;
+			if (player.motionY > 0.0D) player.motionY = 0.0D;
+			player.fallDistance = 0.0F;
+			player.onGround = false;
+			return;
+		}
+
+		double targetPosY = player.posY + (minFeet - feet);
+		snapTransvectionFeet(player, targetPosY);
+	}
+
+	/** Highest solid surface under the player's feet, or {@code NaN} if none is close. */
+	private static double findTransvectionGroundSurface(EntityPlayer player) {
+		AxisAlignedBB bb = player.boundingBox;
+		AxisAlignedBB probe = AxisAlignedBB.getBoundingBox(
+				bb.minX + 0.001D,
+				bb.minY - 3.0D,
+				bb.minZ + 0.001D,
+				bb.maxX - 0.001D,
+				bb.minY + 1.0D,
+				bb.maxZ - 0.001D);
+		List colliding = player.worldObj.getCollidingBoundingBoxes(player, probe);
+		if (colliding == null || colliding.isEmpty()) return Double.NaN;
+		double best = Double.NaN;
+		for (int i = 0; i < colliding.size(); i++) {
+			Object raw = colliding.get(i);
+			if (!(raw instanceof AxisAlignedBB)) continue;
+			AxisAlignedBB box = (AxisAlignedBB) raw;
+			if (box.maxY > bb.minY + 1.0D) continue;
+			if (Double.isNaN(best) || box.maxY > best) {
+				best = box.maxY;
+			}
+		}
+		return best;
+	}
+
+	private static void snapTransvectionFeet(EntityPlayer player, double targetPosY) {
+		double dy = targetPosY - player.posY;
+		player.posY = targetPosY;
+		player.boundingBox.offset(0.0D, dy, 0.0D);
+		if (player.motionY < 0.0D) {
+			player.motionY = 0.0D;
+		}
+		player.fallDistance = 0.0F;
+		player.onGround = false;
+		player.isCollidedVertically = false;
 	}
 
 	/** NBT: post-ability hover grace after Slam/Storm/teleport/etc. */

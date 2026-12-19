@@ -12,6 +12,8 @@ import com.mrsand.StatBoostChanges.abilities.BvSunDamage;
 import com.mrsand.StatBoostChanges.abilities.DaywalkerControl;
 import com.mrsand.StatBoostChanges.util.VampireLatchHits;
 import com.tihyo.horror.handlers.HorrorCommonEventHandler;
+import com.mrsand.StatBoostChanges.util.PhysicsUtil;
+import com.tihyo.legends.management.properties.LegendsProperties;
 import com.tihyo.legends.client.particles.LegendsParticleType;
 import com.tihyo.legends.client.particles.LegendsParticles;
 import com.tihyo.legends.management.LegendsHelper;
@@ -225,5 +227,68 @@ public abstract class HorrorCommonEventHandlerMixin {
 	)
 	private int bvBuffBatSlamDamage(int damage) {
 		return 6;
+	}
+
+	/**
+	 * Near the ground, stock hover drops because {@code underBlockCheckerFlight}
+	 * is false. While transvection is on and the player is already airborne,
+	 * keep the altitude lock. Grounded players stay grounded.
+	 */
+	@Redirect(
+			method = "onAbilities",
+			slice = @Slice(
+					from = @At(
+							value = "FIELD",
+							target = "Lcom/tihyo/legends/management/properties/LegendsProperties;TRANSVECTION:Lcom/tihyo/legends/management/properties/LegendsProperties;"
+					),
+					to = @At(
+							value = "FIELD",
+							target = "Lcom/tihyo/legends/management/properties/LegendsProperties;VAMPIRES_WRATH:Lcom/tihyo/legends/management/properties/LegendsProperties;"
+					)
+			),
+			at = @At(
+					value = "INVOKE",
+					target = "Lcom/tihyo/legends/management/LegendsMathHelper;underBlockCheckerFlight(Lnet/minecraft/entity/EntityLivingBase;)Z"
+			)
+	)
+	private boolean bvKeepAirborneTransvectionHover(EntityLivingBase entity) {
+		if (entity instanceof EntityPlayer) {
+			EntityPlayer player = (EntityPlayer) entity;
+			Object tv = LegendsProperties.TRANSVECTION.get(player);
+			if (tv instanceof Boolean && ((Boolean) tv).booleanValue()) {
+				return true;
+			}
+		}
+		return com.tihyo.legends.management.LegendsMathHelper.underBlockCheckerFlight(entity);
+	}
+
+	/**
+	 * Humanoid hover strafe is applied once by vanilla air movement at
+	 * {@code humanoidTransvectionHoverSpeed}. Skip the stock 0.06 / 0.07 call
+	 * so it is not added on top. True Form keeps the stock call.
+	 * Mist's earlier {@code moveFlying} is outside this slice.
+	 */
+	@Redirect(
+			method = "onAbilities",
+			slice = @Slice(
+					from = @At(
+							value = "FIELD",
+							target = "Lcom/tihyo/legends/management/properties/LegendsProperties;TRANSVECTION:Lcom/tihyo/legends/management/properties/LegendsProperties;"
+					),
+					to = @At(
+							value = "FIELD",
+							target = "Lcom/tihyo/legends/management/properties/LegendsProperties;VAMPIRES_WRATH:Lcom/tihyo/legends/management/properties/LegendsProperties;"
+					)
+			),
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/entity/player/EntityPlayer;func_70060_a(FFF)V"
+			)
+	)
+	private void bvSlowHumanoidTransvection(EntityPlayer player, float strafe, float forward, float speed) {
+		if (PhysicsUtil.isHumanoidTransvectionHover(player)) {
+			return;
+		}
+		player.moveFlying(strafe, forward, speed);
 	}
 }

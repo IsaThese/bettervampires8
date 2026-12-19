@@ -58,6 +58,7 @@
       "legends.PlayerHelperBloodSyncMixin",
       "legends.PlayerRenderHelperHypnosisAimMixin",
       "legends.PlayerRenderHelperVampireEyesMixin",
+      "legends.PlayerRenderHelperTransvectionPoseMixin",
       "legends.PowersHandlerMixin",
       "legends.RegisterBlocksMixin",
       "legends.RegisterHorrorBlocksMixin",

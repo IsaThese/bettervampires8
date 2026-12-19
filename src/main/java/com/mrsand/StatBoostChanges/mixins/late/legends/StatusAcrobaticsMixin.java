@@ -20,7 +20,8 @@ public abstract class StatusAcrobaticsMixin {
 	private void bvSkipAcrobaticsDuringTransvection(EntityPlayer player, int amplifier, CallbackInfo ci) {
 		if (player == null) return;
 		Object tv = LegendsProperties.TRANSVECTION.get(player);
-		if (tv instanceof Boolean && ((Boolean) tv).booleanValue()) {
+		boolean tvOn = tv instanceof Boolean && ((Boolean) tv).booleanValue();
+		if (tvOn || com.mrsand.StatBoostChanges.util.TransvectionJumpGate.shouldSuppressJump()) {
 			ci.cancel();
 		}
 	}

@@ -149,8 +149,19 @@ public class ClientEventHandler {
 		trySendPassDay(p);
 	}
 
+	/** Consume leftover jump {@code pressTime} so Legends leap cannot fire after hover-off. */
+	private void drainJumpPresses(KeyBinding jump) {
+		int drained = 0;
+		while (jump.isPressed() && drained < 16) {
+			drained++;
+		}
+	}
+
 	/** Rising-edge Space for double-tap transvection (not while nested / GUI open). */
 	private void tickDoubleJumpTransvection(Minecraft mc, EntityPlayer p) {
+		KeyBinding jump = mc.gameSettings.keyBindJump;
+		// getIsKeyPressed() consumes the press and can read released while Space is still held.
+		boolean jumpDown = Keyboard.isKeyDown(jump.getKeyCode());
 		if (!StatBoostConfig.enableDoubleJumpTransvection) {
 			transvectionJumpWasDown = false;
 			return;
@@ -159,11 +170,11 @@ public class ClientEventHandler {
 			transvectionJumpWasDown = false;
 			return;
 		}
-		KeyBinding jump = mc.gameSettings.keyBindJump;
-		boolean jumpDown = jump.getIsKeyPressed() || Keyboard.isKeyDown(jump.getKeyCode());
 		if (jumpDown && !transvectionJumpWasDown) {
 			long now = System.currentTimeMillis();
 			if (now - lastTransvectionJumpMs <= TRANSVECTION_DOUBLE_TAP_MS) {
+				com.mrsand.StatBoostChanges.util.TransvectionJumpGate.suppressUntilJumpRelease();
+				drainJumpPresses(jump);
 				StatBoostChanges.network.sendToServer(new PacketTransvectionToggle());
 				lastTransvectionJumpMs = 0L;
 			} else {
@@ -171,6 +182,9 @@ public class ClientEventHandler {
 			}
 		}
 		transvectionJumpWasDown = jumpDown;
+		if (com.mrsand.StatBoostChanges.util.TransvectionJumpGate.shouldSuppressJump()) {
+			drainJumpPresses(jump);
+		}
 	}
 
 	/** Before other LivingUpdate handlers: snapshot Y for leave-lift probe. */
@@ -203,6 +217,9 @@ public class ClientEventHandler {
 			boolean inCoffin = PlayerHelper.isInCoffin(p);
 			// START: nest soft-pin, or leave-lock AABB assert before entity update.
 			if (event.phase == TickEvent.Phase.START) {
+				if (!inCoffin) {
+					tickDoubleJumpTransvection(mc, p);
+				}
 				if (inCoffin) {
 					if (p instanceof EntityPlayerSP) {
 						EntityPlayerSP sp = (EntityPlayerSP) p;
@@ -285,7 +302,9 @@ public class ClientEventHandler {
 			} else {
 				coffinJumpWasDown = false;
 				slumberHintShown = false;
-				tickDoubleJumpTransvection(mc, p);
+				if (com.mrsand.StatBoostChanges.util.TransvectionJumpGate.shouldSuppressJump()) {
+					drainJumpPresses(mc.gameSettings.keyBindJump);
+				}
 				// Leave edge: offsets + noClip hold; leaveNestPhysics already snapped stand Y.
 				if (wasInCoffin) {
 					CoffinCamera.onLeave(p);
