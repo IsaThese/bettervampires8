@@ -265,6 +265,12 @@ public class PhysicsUtil {
 		player.noClip = true;
 	}
 
+	/** Maximum horizontal humanoid transvection speed in blocks per tick. True Form is unchanged. */
+	public static final float HUMANOID_TRANSVECTION_HOVER_SPEED = 0.06F;
+
+	/** Minimum gap between transvection feet and the floor, in blocks. */
+	public static final double TRANSVECTION_GROUND_CLEARANCE = 0.1D;
+
 	/**
 	 * Unmorphed airborne humanoid transvection. True Form and other morphs stay stock.
 	 * Grounded players walk normally even while transvection stays on.
@@ -285,11 +291,10 @@ public class PhysicsUtil {
 		}
 	}
 
-	/** Cap humanoid hover motion to {@code humanoidTransvectionHoverSpeed}. */
+	/** Cap humanoid hover motion to {@link #HUMANOID_TRANSVECTION_HOVER_SPEED}. */
 	public static void clampHumanoidTransvectionSpeed(EntityPlayer player) {
 		if (!isHumanoidTransvectionHover(player)) return;
-		double max = StatBoostConfig.humanoidTransvectionHoverSpeed;
-		if (max < 0.0D) max = 0.0D;
+		double max = HUMANOID_TRANSVECTION_HOVER_SPEED;
 		double horiz = Math.sqrt(player.motionX * player.motionX + player.motionZ * player.motionZ);
 		if (horiz > max && horiz > 1.0E-12D) {
 			double scale = max / horiz;
@@ -314,7 +319,7 @@ public class PhysicsUtil {
 
 	/**
 	 * LivingUpdate, before vanilla travel: if the next move would put the feet
-	 * inside {@code transvectionGroundClearance}, stop the descent.
+	 * inside {@link #TRANSVECTION_GROUND_CLEARANCE}, stop the descent.
 	 * Also lift immediately when already too close or inside the floor.
 	 */
 	public static void tickTransvectionGroundClearanceBeforeMove(EntityPlayer player) {
@@ -332,8 +337,7 @@ public class PhysicsUtil {
 	private static void applyTransvectionGroundClearance(EntityPlayer player, boolean predictNextMove) {
 		if (player == null || player.worldObj == null || player.boundingBox == null) return;
 		if (!Loader.isModLoaded("legends")) return;
-		double clearance = StatBoostConfig.transvectionGroundClearance;
-		if (clearance <= 0.0D) return;
+		double clearance = TRANSVECTION_GROUND_CLEARANCE;
 		if (player.capabilities != null && player.capabilities.isFlying) return;
 		try {
 			Object tv = LegendsProperties.TRANSVECTION.get(player);

@@ -94,18 +94,6 @@ public class StatBoostConfig {
 	public static boolean enableDoubleJumpTransvection = true;
 
 	/**
-	 * Maximum horizontal humanoid transvection speed in blocks per tick.
-	 * Values below 0.005 are valid. True Form is unchanged.
-	 */
-	public static float humanoidTransvectionHoverSpeed = 0.0001F;
-
-	/**
-	 * Minimum gap between transvection feet and the floor, in blocks.
-	 * {@code 0} disables the extra hold.
-	 */
-	public static float transvectionGroundClearance = 0.1F;
-
-	/**
 	 * Nest camera while movement-blocked in a Legends coffin.
 	 * {@code false} (default): keep a standing-height eye (camera above the coffin, free look).
 	 * {@code true}: vanilla bed-style low eye (camera inside the coffin).
@@ -287,28 +275,6 @@ public class StatBoostConfig {
 				"gameplay",
 				true,
 				"When true, double-tapping Space toggles Legends transvection (must have learned the ability; hotbar not required).");
-		humanoidTransvectionHoverSpeed = (float) config.get(
-				"gameplay",
-				"humanoidTransvectionHoverSpeed",
-				0.0001D,
-				"Maximum horizontal humanoid transvection speed in blocks per tick. Values below 0.005 are valid. True Form is unchanged. Default 0.0001.")
-				.getDouble(0.0001D);
-		if (humanoidTransvectionHoverSpeed < 0.0F) {
-			humanoidTransvectionHoverSpeed = 0.0F;
-		} else if (humanoidTransvectionHoverSpeed > 0.2F) {
-			humanoidTransvectionHoverSpeed = 0.2F;
-		}
-		transvectionGroundClearance = (float) config.get(
-				"gameplay",
-				"transvectionGroundClearance",
-				0.1D,
-				"Minimum blocks between transvection feet and the floor. Default 0.1. Set 0 to disable the extra hold.")
-				.getDouble(0.1D);
-		if (transvectionGroundClearance < 0.0F) {
-			transvectionGroundClearance = 0.0F;
-		} else if (transvectionGroundClearance > 1.0F) {
-			transvectionGroundClearance = 1.0F;
-		}
 		coffinUseBedCamera = config.getBoolean(
 				"coffinUseBedCamera",
 				"coffin",

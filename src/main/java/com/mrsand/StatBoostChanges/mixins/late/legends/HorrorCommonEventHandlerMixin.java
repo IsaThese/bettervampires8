@@ -264,7 +264,7 @@ public abstract class HorrorCommonEventHandlerMixin {
 
 	/**
 	 * Humanoid hover strafe is applied once by vanilla air movement at
-	 * {@code humanoidTransvectionHoverSpeed}. Skip the stock 0.06 / 0.07 call
+	 * {@code 0.06}. Skip the stock 0.06 / 0.07 call
 	 * so it is not added on top. True Form keeps the stock call.
 	 * Mist's earlier {@code moveFlying} is outside this slice.
 	 */

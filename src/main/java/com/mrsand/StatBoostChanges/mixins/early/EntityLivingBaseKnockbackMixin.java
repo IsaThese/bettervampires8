@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-import com.mrsand.StatBoostChanges.StatBoostConfig;
 import com.mrsand.StatBoostChanges.util.LordKnockback;
 import com.mrsand.StatBoostChanges.util.PhysicsUtil;
 
@@ -37,7 +36,7 @@ public abstract class EntityLivingBaseKnockbackMixin {
 
 	/**
 	 * Vanilla air strafe uses {@code jumpMovementFactor} (~0.02). While humanoid
-	 * transvection is hovering, replace that speed with the config hover speed.
+	 * transvection is hovering, replace that speed with the fixed hover speed.
 	 * {@code moveFlying} (srg {@code func_70060_a}).
 	 */
 	@ModifyVariable(method = "func_70060_a", at = @At("HEAD"), argsOnly = true, ordinal = 2)
@@ -47,7 +46,7 @@ public abstract class EntityLivingBaseKnockbackMixin {
 		if (!Loader.isModLoaded("legends")) return speed;
 		EntityPlayer player = (EntityPlayer) self;
 		if (!PhysicsUtil.isHumanoidTransvectionHover(player)) return speed;
-		return StatBoostConfig.humanoidTransvectionHoverSpeed;
+		return PhysicsUtil.HUMANOID_TRANSVECTION_HOVER_SPEED;
 	}
 
 	/**
